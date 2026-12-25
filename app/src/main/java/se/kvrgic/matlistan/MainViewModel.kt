@@ -66,10 +66,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val unsyncedCount: Int
         get() = pending.size + pendingAdds.size
 
+    /** The open list's items as last fetched, with unsynced ticks applied. */
+    val rows: List<Row>
+        get() = items.map { Row(it, pending[it.id] ?: (it.isChecked || it.id in tickedPermanent)) }
+
     /** Unticked items by department, followed by the ticked ones. */
     val sections: List<List<Row>>
         get() {
-            val rows = items.associate { it.id to Row(it, pending[it.id] ?: (it.isChecked || it.id in tickedPermanent)) }
+            val rows = this.rows.associateBy { it.item.id }
             val grouped = groups.flatten().toSet()
             val ungrouped = items.map { it.id }.filter { it !in grouped }
             val sections = mutableListOf<List<Row>>()

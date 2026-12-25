@@ -4,8 +4,11 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.speech.RecognizerIntent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -92,7 +95,27 @@ private fun App(model: MainViewModel = viewModel()) {
             val addToFavourite: (@Composable () -> Unit)? = favourite?.let { { AddButton(onText = { text -> model.addItem(it.id, text) }) } }
             Screen("Lists", model.message, aboveTitle = addToFavourite) {
                 items(model.lists) { list ->
-                    ListChip(list.name, isFavourite = list.id == favourite?.id, onFavourite = { model.setFavourite(list.id) }, onClick = { navigation.navigate("stores/${list.id}") })
+                    ListChip(list.name, isFavourite = list.id == favourite?.id, onFavourite = { model.setFavourite(list.id) }, onClick = { navigation.navigate("list/${list.id}") })
+                }
+            }
+        }
+        composable("list/{listId}") { entry ->
+            val listId = entry.arguments!!.getString("listId")!!
+            LaunchedEffect(Unit) {
+                model.leaveShopping()
+                model.openList(listId)
+                model.sync()
+            }
+            val name = model.lists.find { it.id == listId }?.name ?: "List"
+            Screen(name, model.message) {
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        AddButton(onText = { model.addItem(listId, it) })
+                        IconAction(Icons.Default.ShoppingCart, "Go shopping", onClick = { navigation.navigate("stores/$listId") })
+                    }
+                }
+                items(model.rows, key = { it.item.id }) { row ->
+                    ItemChip(row.item.text, isDimmed = row.isChecked, onClick = {})
                 }
             }
         }
