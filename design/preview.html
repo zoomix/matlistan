@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Matlistan watch design preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..800&display=swap" rel="stylesheet">
+<style>
+    :root { --primary: #a8e06a; --on-primary: #14260a; --container: #2b4417; --on-container: #d6f5b4; --surface: #1d1f1a; --surface-high: #2a2d25; --on-surface: #f1f3e9; --muted: #a9ae9c; --error: #ffb4a9; --error-container: #7a1d16; }
+    body.tomato { --primary: #ff9b7d; --on-primary: #3d0d00; --container: #6b2716; --on-container: #ffdbd0; --surface: #221a18; --surface-high: #322624; --muted: #bba7a1; }
+    body.mango { --primary: #ffc247; --on-primary: #2e1d00; --container: #5a3d00; --on-container: #ffdf9e; --surface: #201c14; --surface-high: #302a1e; --muted: #b5ab95; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #101113; color: #e8e8e8; font-family: "Roboto Flex", system-ui, sans-serif; padding: 32px; }
+    h1 { font-size: 24px; margin-bottom: 8px; }
+    header p { color: #9a9da3; max-width: 640px; line-height: 1.5; }
+    .themes { display: flex; gap: 8px; margin: 16px 0 32px; }
+    .themes button { font: inherit; background: #23252a; color: inherit; border: 1px solid #383b42; border-radius: 20px; padding: 8px 16px; cursor: pointer; }
+    .themes button.on { border-color: var(--primary); color: var(--primary); }
+    main { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 40px 24px; }
+    figure { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    figcaption { text-align: center; font-size: 13px; color: #9a9da3; max-width: 250px; line-height: 1.45; }
+    figcaption b { display: block; color: #e8e8e8; font-size: 15px; }
+    .bezel { padding: 12px; border-radius: 50%; background: linear-gradient(145deg, #4a4d55, #17181b); box-shadow: 0 16px 40px #0009; }
+    .watch { width: 233px; height: 233px; border-radius: 50%; background: #000; position: relative; overflow: hidden; color: var(--on-surface); }
+    .scroll { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; padding: 30px 12px 70px; display: flex; flex-direction: column; gap: 4px; }
+    .scroll > * { flex: none; transform-origin: center; }
+    .time { position: absolute; top: 5px; width: 100%; text-align: center; font-size: 12px; font-weight: 600; z-index: 2; text-shadow: 0 0 6px #000, 0 0 6px #000; }
+    .title { text-align: center; font-size: 16px; font-weight: 650; padding: 6px 0 4px; color: var(--primary); }
+    .sub { text-align: center; font-size: 12px; color: var(--muted); margin-top: -4px; padding-bottom: 4px; }
+    .chip { display: flex; align-items: center; gap: 10px; min-height: 52px; border-radius: 26px; background: var(--surface); padding: 6px 14px; font-size: 15px; font-weight: 500; }
+    .chip .text { flex: 1; min-width: 0; line-height: 1.2; }
+    .chip small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+    .chip.fav { background: var(--container); color: var(--on-container); }
+    .chip.fav small { color: var(--on-container); opacity: .75; }
+    .chip.done { background: none; min-height: 40px; color: var(--muted); text-decoration: line-through; }
+    .emoji { width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--surface-high); display: grid; place-items: center; font-size: 17px; }
+    .done .emoji { filter: grayscale(1); opacity: .5; }
+    .qty { font-size: 13px; font-weight: 700; color: var(--primary); white-space: nowrap; }
+    .star { font-size: 19px; color: #6c7064; padding-left: 10px; border-left: 1px solid #ffffff1c; }
+    .fav .star { color: #ffd45c; }
+    .row { display: flex; justify-content: center; gap: 12px; padding: 4px 0; }
+    .round { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-high); color: var(--on-surface); }
+    .round.main { background: var(--primary); color: var(--on-primary); }
+    .round.wide { width: 84px; border-radius: 30px; }
+    svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+    .edge { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 160px; height: 50px; border-radius: 26px 26px 80px 80px / 22px 22px 50px 50px; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; font-weight: 700; font-size: 15px; padding-bottom: 4px; z-index: 2; }
+    .edge.danger { background: var(--error-container); color: var(--error); }
+    .dots { display: flex; justify-content: center; gap: 4px; padding: 5px; }
+    .dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--primary); opacity: .6; }
+    .ring { position: absolute; inset: 0; border-radius: 50%; z-index: 3; pointer-events: none; background: conic-gradient(var(--primary) calc(var(--p) * 1%), var(--surface-high) 0); -webkit-mask: radial-gradient(circle, transparent 111.5px, #000 112px); mask: radial-gradient(circle, transparent 111.5px, #000 112px); }
+    .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; }
+    .hero { font-size: 50px; line-height: 1; }
+    .stepper { display: flex; align-items: center; justify-content: space-between; background: var(--surface); border-radius: 30px; padding: 4px; }
+    .stepper .round { width: 48px; height: 48px; font-size: 24px; }
+    .stepper b { font-size: 24px; font-variation-settings: "wdth" 110; }
+    .ambient, .ambient .chip, .ambient .title { color: #8b8b8b; }
+    .ambient .chip { background: none; border: 1px solid #333; }
+    .ambient .emoji, .ambient .ring { display: none; }
+    .ambient .qty { color: #8b8b8b; }
+</style>
+</head>
+<body>
+<header>
+    <h1>Matlistan on the watch</h1>
+    <p>Dark, round and edge-hugging, following Wear OS Material 3 Expressive. Screens scroll. Items near the top and bottom shrink, as they will on the watch. The food icons and the progress ring are new ideas, not in the app yet.</p>
+    <div class="themes">
+        <button class="on" data-theme="">Basil</button>
+        <button data-theme="tomato">Tomato</button>
+        <button data-theme="mango">Mango</button>
+    </div>
+</header>
+<main></main>
+<script>
+const icon = {
+    add: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+    mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg>',
+    cart: '<svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 7H6"/><circle cx="9" cy="19.5" r="1"/><circle cx="17" cy="19.5" r="1"/></svg>',
+};
+const title = (t, sub) => `<div class="title">${t}</div>${sub ? `<div class="sub">${sub}</div>` : ''}`;
+const chip = (text, {emoji, small, qty, cls = '', star} = {}) => `<div class="chip ${cls}">${emoji ? `<span class="emoji">${emoji}</span>` : ''}<span class="text">${text}${small ? `<small>${small}</small>` : ''}</span>${qty ? `<span class="qty">${qty}</span>` : ''}${star ? '<span class="star">★</span>' : ''}</div>`;
+const scroll = body => `<div class="time">12:39</div><div class="scroll">${body}</div>`;
+const dots = '<div class="dots"><i></i><i></i><i></i></div>';
+const ring = p => `<div class="ring" style="--p:${p}"></div>`;
+
+const screens = [
+    ['Sign in', 'One clear action.', '<div class="center"><div class="hero">🥕</div><div style="font-size:20px;font-weight:700">Matlistan</div><div class="sub" style="margin:0">Sign in on your phone</div></div><div class="edge">Sign in</div>'],
+    ['Lists', 'Voice add sits on top. The favourite is tinted, and each list shows how much is left.', scroll(
+        `<div class="row"><div class="round main wide">${icon.mic}</div></div>` + title('Lists') +
+        chip('Mat', {small: '12 items', cls: 'fav', star: true}) + chip('Apotek', {small: '2 items', star: true}) + chip('Bygghandel', {small: '5 items', star: true}) + chip('Stugan', {small: 'Empty', star: true}))],
+    ['List', 'Add and shop at the top. Amounts line up on the right. Tap a row to edit.', scroll(
+        title('Mat', '6 items') + `<div class="row"><div class="round">${icon.add}</div><div class="round main">${icon.cart}</div></div>` +
+        chip('Mjölk', {emoji: '🥛', qty: '2 l'}) + chip('Bananer', {emoji: '🍌', qty: '6 st'}) + chip('Tomater', {emoji: '🍅', qty: '500 g'}) + chip('Surdegsbröd', {emoji: '🍞'}) + chip('Ost', {emoji: '🧀'}) + chip('Kaffe', {emoji: '☕', qty: '2 pkt'}))],
+    ['Edit item', 'Name on top, a big stepper for the amount, Save on the edge. Delete is below the fold.', scroll(
+        title('Edit') + chip('Mjölk', {emoji: '🥛', small: 'Tap to rename'}) +
+        '<div class="stepper"><div class="round">−</div><b>2 l</b><div class="round">+</div></div>' +
+        '<div class="chip" style="justify-content:center;color:var(--error);background:none">Delete</div>') + '<div class="edge">Save</div>'],
+    ['Confirm delete', 'A full screen of its own, so a stray tap cannot delete.', '<div class="time">12:39</div><div class="center" style="padding-bottom:50px"><div class="hero">🥛</div><div style="font-size:16px;font-weight:650">Delete 2 l mjölk?</div><div class="sub" style="margin:0">Swipe right to keep it</div></div><div class="edge danger">Delete</div>'],
+    ['Store', 'Favourite first, then the most recently visited.', scroll(
+        title('Where to?') + chip('ICA Kvantum', {emoji: '⭐', small: 'Mölndal', cls: 'fav'}) + chip('Willys Hemma', {emoji: '🏪', small: 'Göteborg'}) + chip('Coop Forum', {emoji: '🏪', small: 'Kållered'}) + chip('No store', {emoji: '🛒', small: 'Unsorted'}))],
+    ['Shopping', 'The ring shows progress. Dots separate departments, which the API does not name.', scroll(
+        title('ICA Kvantum', '4 left') + chip('Bananer', {emoji: '🍌', qty: '6 st'}) + chip('Tomater', {emoji: '🍅', qty: '500 g'}) + dots + chip('Mjölk', {emoji: '🥛', qty: '2 l'}) + chip('Ost', {emoji: '🧀'}) + dots +
+        chip('Surdegsbröd', {emoji: '🍞', cls: 'done'}) + chip('Kaffe', {emoji: '☕', cls: 'done'})) + ring(33)],
+    ['All done', 'Full ring when the last item is ticked.', '<div class="time">12:58</div><div class="center" style="padding-bottom:50px"><div class="hero">🎉</div><div style="font-size:20px;font-weight:700">All done!</div><div class="sub" style="margin:0">6 items in 19 min</div></div><div class="edge">Finish</div>' + ring(100)],
+    ['Dimmed', 'Outlines only while the wrist is down, to save battery.', scroll(
+        title('ICA Kvantum', '4 left') + chip('Bananer', {qty: '6 st'}) + chip('Tomater', {qty: '500 g'}) + chip('Mjölk', {qty: '2 l'})), 'ambient'],
+];
+
+document.querySelector('main').innerHTML = screens.map(([name, note, html, cls = '']) => `<figure><div class="bezel"><div class="watch ${cls}">${html}</div></div><figcaption><b>${name}</b>${note}</figcaption></figure>`).join('');
+
+// Mimics the scaling and fading of ScalingLazyColumn.
+for (const list of document.querySelectorAll('.scroll')) {
+    const update = () => {
+        for (const el of list.children) {
+            const y = el.offsetTop - list.scrollTop + el.offsetHeight / 2;
+            const edge = Math.max(0, Math.min(1, (Math.abs(y - 116) - 60) / 70));
+            el.style.transform = `scale(${1 - edge * 0.22})`;
+            el.style.opacity = 1 - edge * 0.45;
+        }
+    };
+    list.addEventListener('scroll', update);
+    update();
+}
+
+for (const button of document.querySelectorAll('.themes button')) {
+    button.onclick = () => {
+        document.body.className = button.dataset.theme;
+        for (const other of document.querySelectorAll('.themes button')) other.classList.toggle('on', other === button);
+    };
+}
+</script>
+</body>
+</html>
