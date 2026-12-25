@@ -192,6 +192,7 @@ private fun EditItem(model: MainViewModel, itemId: String, onDone: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(original.second) }
     val editAmount = rememberTextInput("Amount") { amount = it }
     val editName = rememberTextInput("Name") { if (it.isNotEmpty()) name = it }
+    var isConfirmingDelete by remember { mutableStateOf(false) }
 
     Screen("Edit item", model.message) {
         item { ItemChip(name, "Name", onClick = editName) }
@@ -206,6 +207,12 @@ private fun EditItem(model: MainViewModel, itemId: String, onDone: () -> Unit) {
             }
         }
         item { ItemChip("Save", onClick = { model.rename(itemId, "$amount $name".trim(), onDone) }) }
+        item {
+            // Takes two taps, as a deleted item cannot be brought back.
+            ItemChip(if (isConfirmingDelete) "Tap again to delete" else "Delete", onClick = {
+                if (isConfirmingDelete) model.delete(itemId, onDone) else isConfirmingDelete = true
+            })
+        }
     }
 }
 

@@ -140,6 +140,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         refresh()
     }
 
+    fun delete(itemId: String, onDeleted: () -> Unit) = launchSafely {
+        try {
+            api.deleteItem(itemId)
+        } catch (e: ApiException) {
+            if (e.status != 404) throw e
+        }
+        items = items.filter { it.id != itemId }
+        pending = pending - itemId
+        savePending()
+        onDeleted()
+        cache.edit().remove("etag/$listId").apply()
+        refresh()
+    }
+
     // MARK: Shopping
 
     fun startShopping(list: String, store: String?) {

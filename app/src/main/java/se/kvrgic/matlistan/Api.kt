@@ -61,6 +61,10 @@ class Api(private val auth: Auth, private val http: OkHttpClient) {
 
     suspend fun setText(itemId: String, text: String) = patchItem(itemId, JSONObject().put("text", text))
 
+    suspend fun deleteItem(itemId: String) {
+        send(Request.Builder().url("$API/items/$itemId").delete())
+    }
+
     suspend fun addItem(listId: String, text: String) {
         val body = JSONObject().put("listId", listId).put("texts", JSONArray().put(text))
         send(Request.Builder().url("$API/items").post(body.toRequestBody()))
