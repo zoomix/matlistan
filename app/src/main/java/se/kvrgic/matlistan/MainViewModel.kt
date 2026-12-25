@@ -20,7 +20,7 @@ import java.net.UnknownHostException
 
 private const val TAG = "Matlistan"
 
-data class Row(val item: Item, val isChecked: Boolean)
+data class Row(val item: Item, val isChecked: Boolean, val isSynced: Boolean)
 
 /**
  * Server responses are cached as received, and ticks wait in [pending] until the server has them,
@@ -74,12 +74,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val isHolding: Boolean
         get() = held.isNotEmpty()
 
-    val unsyncedCount: Int
-        get() = pending.size + pendingAdds.size
-
     /** The open list's items as last fetched, with unsynced ticks applied. */
     val rows: List<Row>
-        get() = items.map { Row(it, pending[it.id] ?: (it.isChecked || it.id in tickedPermanent)) }
+        get() = items.map { Row(it, pending[it.id] ?: (it.isChecked || it.id in tickedPermanent), it.id !in pending) }
 
     /** Unticked items by department, followed by the ticked ones. Held items keep their old place. */
     val sections: List<List<Row>>

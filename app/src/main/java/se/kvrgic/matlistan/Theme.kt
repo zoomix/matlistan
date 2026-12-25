@@ -11,6 +11,7 @@ val LocalAmbient = compositionLocalOf { false }
 
 val Dimmed = Color(0xFF8B8B8B)
 val Gold = Color(0xFFFFD45C)
+val Unsynced = Color(0xFF77796F)
 
 private val Basil = ColorScheme(
     primary = Color(0xFFA8E06A),

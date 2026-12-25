@@ -149,8 +149,8 @@ fun ShoppingScreen(model: MainViewModel, listId: String, storeId: String?, onDon
     val rows = model.rows
     val ticked = rows.count { it.isChecked }
     val left = rows.size - ticked
-    val unsynced = if (model.unsyncedCount > 0) "${model.unsyncedCount} to sync" else null
-    val status = listOfNotNull(model.message, unsynced).joinToString(", ").ifEmpty { null }
+    // Being offline shows in the ring instead, as a line of text coming and going makes the list jump.
+    val status = model.message?.takeIf { it != "Offline" }
     // Lets a mistaken last tick be undone.
     var isShowingItems by rememberSaveable { mutableStateOf(false) }
     if (left > 0) isShowingItems = false
@@ -173,7 +173,10 @@ fun ShoppingScreen(model: MainViewModel, listId: String, storeId: String?, onDon
                 item { Pill("Done", icon = "🏁", onClick = finish) }
             }
         }
-        if (rows.isNotEmpty()) ProgressRing(ticked.toFloat() / rows.size)
+        if (rows.isNotEmpty()) {
+            val synced = rows.count { it.isChecked && it.isSynced }
+            ProgressRing(ticked.toFloat() / rows.size, synced.toFloat() / rows.size)
+        }
     }
 }
 

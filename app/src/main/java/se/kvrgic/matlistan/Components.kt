@@ -5,7 +5,9 @@ import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,11 +29,12 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
@@ -44,14 +47,12 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyListState
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButton
 import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ProgressIndicatorDefaults
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 
@@ -94,20 +95,24 @@ fun ActionScreen(action: String, onAction: () -> Unit, isDanger: Boolean = false
     }
 }
 
+/** [ticked] is drawn in grey where it reaches past [synced]. */
 @Composable
-fun BoxScope.ProgressRing(progress: Float) {
+fun BoxScope.ProgressRing(ticked: Float, synced: Float) {
     if (LocalAmbient.current) return
-    // The indicator holds on to the lambda it was first given, so the lambda has to read state.
-    val currentProgress by rememberUpdatedState(progress)
-    // Open at the top, where the time is.
-    CircularProgressIndicator(
-        progress = { currentProgress },
-        modifier = Modifier.matchParentSize().padding(2.dp),
-        startAngle = 290f,
-        endAngle = 250f,
-        strokeWidth = 5.dp,
-        colors = ProgressIndicatorDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-    )
+    val animatedTicked by animateFloatAsState(ticked, label = "ticked")
+    val animatedSynced by animateFloatAsState(synced, label = "synced")
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val syncedColor = MaterialTheme.colorScheme.primary
+    Canvas(Modifier.matchParentSize().padding(5.dp)) {
+        val stroke = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
+        // Open at the top, where the time is.
+        fun arc(color: Color, fraction: Float) {
+            if (fraction > 0f) drawArc(color, startAngle = 290f, sweepAngle = 320f * fraction, useCenter = false, style = stroke)
+        }
+        arc(trackColor, 1f)
+        arc(Unsynced, animatedTicked)
+        arc(syncedColor, animatedSynced)
+    }
 }
 
 // MARK: Rows
