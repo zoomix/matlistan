@@ -1,0 +1,131 @@
+package se.kvrgic.matlistan
+
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
+import kotlinx.coroutines.delay
+
+private const val SYNC_INTERVAL_MS = 30_000L
+
+@Composable
+fun SignInScreen(model: MainViewModel) {
+    ActionScreen("Sign in", onAction = { model.signIn() }) {
+        Text("🥕", fontSize = 48.sp)
+        Text("Matlistan", style = MaterialTheme.typography.titleLarge)
+        Caption(model.message ?: "Sign in on your phone")
+    }
+}
+
+@Composable
+fun ListsScreen(model: MainViewModel, onOpen: (String) -> Unit) {
+    LaunchedEffect(Unit) {
+        model.leaveShopping()
+        model.loadLists()
+    }
+    val favourite = model.favourite
+    val addToFavourite: (@Composable () -> Unit)? = favourite?.let { { AddButton(isVoiceIcon = true, onText = { text -> model.addItem(it.id, text) }) } }
+    ListScreen("Lists", model.message, aboveTitle = addToFavourite) {
+        items(model.lists, key = { it.id }) { list ->
+            ListPill(list.name, isFavourite = list.id == favourite?.id, onFavourite = { model.setFavourite(list.id) }, onClick = { onOpen(list.id) })
+        }
+    }
+}
+
+@Composable
+fun ItemsScreen(model: MainViewModel, listId: String, onShop: () -> Unit, onEdit: (String) -> Unit) {
+    LaunchedEffect(Unit) {
+        model.leaveShopping()
+        model.openList(listId)
+        model.sync()
+    }
+    val name = model.lists.find { it.id == listId }?.name ?: "List"
+    val left = model.rows.count { !it.isChecked }
+    ListScreen(name, model.message, subtitle = if (left == 1) "1 item" else "$left items") {
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AddButton(isVoiceIcon = false, onText = { model.addItem(listId, it) })
+                RoundButton(rememberVectorPainter(Icons.Default.ShoppingCart), "Go shopping", isMain = true, onClick = onShop)
+            }
+        }
+        items(model.rows, key = { it.item.id }) { row -> ItemPill(row, onClick = { onEdit(row.item.id) }) }
+    }
+}
+
+@Composable
+fun ConfirmDeleteScreen(model: MainViewModel, itemId: String, onDeleted: () -> Unit) {
+    val text = model.rows.find { it.item.id == itemId }?.item?.text.orEmpty()
+    ActionScreen("Delete", onAction = { model.delete(itemId, onDeleted) }, isDanger = true) {
+        Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(36.dp))
+        Text("Delete $text?", textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium, maxLines = 3)
+        Caption(model.message ?: "Swipe right to keep it")
+    }
+}
+
+@Composable
+fun StoreScreen(model: MainViewModel, onStore: (String?) -> Unit) {
+    LaunchedEffect(Unit) {
+        model.leaveShopping()
+        model.loadStores()
+    }
+    ListScreen("Where to?", model.message) {
+        items(model.stores, key = { it.id }) { store ->
+            Pill(store.name, store.city, icon = if (store.isFavorite) "⭐" else "🏪", isHighlighted = store.isFavorite, onClick = { onStore(store.id) })
+        }
+        item { Pill("No store", "Unsorted", icon = "🛒", onClick = { onStore(null) }) }
+    }
+}
+
+@Composable
+fun ShoppingScreen(model: MainViewModel, listId: String, storeId: String?, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { showOngoing(context) }
+    LaunchedEffect(Unit) { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(listId, storeId) {
+        model.startShopping(listId, storeId)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                model.sync()
+                delay(SYNC_INTERVAL_MS)
+            }
+        }
+    }
+
+    val finish = {
+        model.finishShopping()
+        onDone()
+    }
+    val left = model.rows.count { !it.isChecked }
+    val unsynced = if (model.unsyncedCount > 0) "${model.unsyncedCount} to sync" else null
+    val status = listOfNotNull(model.message, unsynced).joinToString(", ").ifEmpty { null }
+    val title = model.stores.find { it.id == storeId }?.name ?: "Shopping"
+    ListScreen(title, status, subtitle = "$left left") {
+        for ((index, section) in model.sections.withIndex()) {
+            if (index > 0) item { Dots() }
+            items(section, key = { it.item.id }) { row -> ItemPill(row, onClick = { model.toggle(row) }) }
+        }
+        item { Pill("Done", icon = "🏁", onClick = finish) }
+    }
+}
