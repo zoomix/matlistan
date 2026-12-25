@@ -42,4 +42,10 @@
         <item quantity="one">%1$d item in %2$d min</item>
         <item quantity="other">%1$d items in %2$d min</item>
     </plurals>
+    <string name="use_without_account">Use without account</string>
+    <string name="default_list_name">Shopping</string>
+    <string name="new_list">New list</string>
+    <string name="list_name">List name</string>
+    <string name="delete_list">Delete list</string>
+    <string name="tap_again">Tap again to delete</string>
 </resources>

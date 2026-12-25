@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun App(model: MainViewModel = viewModel()) {
-    if (!model.isSignedIn) {
+    if (!model.isSignedIn && !model.isGuest) {
         SignInScreen(model)
         return
     }
@@ -59,7 +59,7 @@ private fun App(model: MainViewModel = viewModel()) {
         }
         composable("list/{listId}") { entry ->
             val listId = entry.arguments!!.getString("listId")!!
-            ItemsScreen(model, listId, onShop = { navigation.navigate("stores/$listId") }, onEdit = { navigation.navigate("edit/$it") })
+            ItemsScreen(model, listId, onShop = { navigation.navigate(if (model.isGuest) "shop/$listId/$NO_STORE" else "stores/$listId") }, onEdit = { navigation.navigate("edit/$it") }, onDeleted = { navigation.popBackStack("lists", inclusive = false) })
         }
         composable("edit/{itemId}") { entry ->
             val itemId = entry.arguments!!.getString("itemId")!!

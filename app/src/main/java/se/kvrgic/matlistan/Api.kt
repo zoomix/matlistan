@@ -55,22 +55,31 @@ fun parseSorted(body: String): List<List<String>> {
     return groups
 }
 
-class Api(private val auth: Auth, private val http: OkHttpClient) {
-    suspend fun get(path: String, etag: String? = null): Response {
+/** Where the lists live: the Alacart account, or the watch itself. */
+interface Backend {
+    suspend fun get(path: String, etag: String? = null): Response
+    suspend fun setChecked(itemId: String, isChecked: Boolean): Item
+    suspend fun setText(itemId: String, text: String): Item
+    suspend fun deleteItem(itemId: String)
+    suspend fun addItem(listId: String, text: String)
+}
+
+class Api(private val auth: Auth, private val http: OkHttpClient) : Backend {
+    override suspend fun get(path: String, etag: String?): Response {
         val builder = Request.Builder().url("$API$path")
         if (etag != null) builder.header("If-None-Match", etag)
         return send(builder)
     }
 
-    suspend fun setChecked(itemId: String, isChecked: Boolean) = patchItem(itemId, JSONObject().put("isChecked", isChecked))
+    override suspend fun setChecked(itemId: String, isChecked: Boolean) = patchItem(itemId, JSONObject().put("isChecked", isChecked))
 
-    suspend fun setText(itemId: String, text: String) = patchItem(itemId, JSONObject().put("text", text))
+    override suspend fun setText(itemId: String, text: String) = patchItem(itemId, JSONObject().put("text", text))
 
-    suspend fun deleteItem(itemId: String) {
+    override suspend fun deleteItem(itemId: String) {
         send(Request.Builder().url("$API/items/$itemId").delete())
     }
 
-    suspend fun addItem(listId: String, text: String) {
+    override suspend fun addItem(listId: String, text: String) {
         val body = JSONObject().put("listId", listId).put("texts", JSONArray().put(text))
         send(Request.Builder().url("$API/items").post(body.toRequestBody()))
     }

@@ -41,4 +41,10 @@
         <item quantity="one">%1$d vara på %2$d min</item>
         <item quantity="other">%1$d varor på %2$d min</item>
     </plurals>
+    <string name="use_without_account">Använd utan konto</string>
+    <string name="default_list_name">Inköp</string>
+    <string name="new_list">Ny lista</string>
+    <string name="list_name">Listans namn</string>
+    <string name="delete_list">Ta bort listan</string>
+    <string name="tap_again">Tryck igen för att ta bort</string>
 </resources>

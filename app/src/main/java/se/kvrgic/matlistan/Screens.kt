@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -51,6 +52,9 @@ fun SignInScreen(model: MainViewModel) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
         Caption(stringResource(R.string.for_matlistan))
         Caption(model.message ?: stringResource(R.string.sign_in_on_phone))
+        TextButton(onClick = { model.useWithoutAccount() }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.use_without_account), style = MaterialTheme.typography.labelSmall)
+        }
     }
 }
 
@@ -62,17 +66,22 @@ fun ListsScreen(model: MainViewModel, onOpen: (String) -> Unit) {
     }
     val favourite = model.favourite
     val addToFavourite: (@Composable () -> Unit)? = favourite?.let { { AddButton(isVoiceIcon = true, onText = { text -> model.addItem(it.id, text) }) } }
+    val newList = rememberTextInput(stringResource(R.string.list_name)) { model.createList(it) }
     ListScreen(stringResource(R.string.lists), model.message, aboveTitle = addToFavourite) {
         items(model.lists, key = { it.id }) { list ->
             val count = model.counts[list.id] ?: 0
             val secondary = if (count == 0) stringResource(R.string.empty) else pluralStringResource(R.plurals.items, count, count)
             ListPill(list.name, secondary, isFavourite = list.id == favourite?.id, onFavourite = { model.setFavourite(list.id) }, onClick = { onOpen(list.id) })
         }
+        if (model.isGuest) {
+            item { Pill(stringResource(R.string.new_list), icon = "➕", onClick = newList) }
+            item { Pill(stringResource(R.string.sign_in), icon = "👤", onClick = { model.leaveGuest() }) }
+        }
     }
 }
 
 @Composable
-fun ItemsScreen(model: MainViewModel, listId: String, onShop: () -> Unit, onEdit: (String) -> Unit) {
+fun ItemsScreen(model: MainViewModel, listId: String, onShop: () -> Unit, onEdit: (String) -> Unit, onDeleted: () -> Unit) {
     LaunchedEffect(Unit) {
         model.leaveShopping()
         model.openList(listId)
@@ -80,6 +89,7 @@ fun ItemsScreen(model: MainViewModel, listId: String, onShop: () -> Unit, onEdit
     }
     val name = model.lists.find { it.id == listId }?.name ?: stringResource(R.string.list)
     val left = model.rows.count { !it.isChecked }
+    var isConfirmingDelete by rememberSaveable { mutableStateOf(false) }
     ListScreen(name, model.message, subtitle = pluralStringResource(R.plurals.items, left, left)) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -88,6 +98,19 @@ fun ItemsScreen(model: MainViewModel, listId: String, onShop: () -> Unit, onEdit
             }
         }
         items(model.rows, key = { it.item.id }) { row -> ItemPill(row, onClick = { onEdit(row.item.id) }) }
+        if (model.isGuest) {
+            item {
+                // Takes two taps, as a deleted list cannot be brought back.
+                Pill(stringResource(if (isConfirmingDelete) R.string.tap_again else R.string.delete_list), icon = "🗑", onClick = {
+                    if (isConfirmingDelete) {
+                        model.deleteList(listId)
+                        onDeleted()
+                    } else {
+                        isConfirmingDelete = true
+                    }
+                })
+            }
+        }
     }
 }
 

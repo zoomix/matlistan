@@ -2,6 +2,7 @@ package se.kvrgic.matlistan
 
 import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.runtime.getValue
@@ -30,7 +31,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val http = OkHttpClient()
     private val auth = Auth(application, http)
     private val api = Api(auth, http)
-    private val cache = application.getSharedPreferences("cache", Context.MODE_PRIVATE)
+    private val local by lazy { LocalBackend(application) }
+    private val settings = application.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    /** Lists live on the watch only, without an account. */
+    var isGuest by mutableStateOf(settings.getBoolean("guest", false))
+        private set
+    private val backend: Backend
+        get() = if (isGuest) local else api
+
+    // Separate, so that nothing from the account shows up in guest mode, or the other way round.
+    private val cache: SharedPreferences
+        get() = getApplication<Application>().getSharedPreferences(if (isGuest) "guest-cache" else "cache", Context.MODE_PRIVATE)
     private val syncLock = Mutex()
     private var blockedUntil = 0L
 
@@ -103,7 +115,41 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         loadLists()
     }
 
+    fun useWithoutAccount() {
+        switchMode(toGuest = true)
+        loadLists()
+    }
+
+    /** Back to the sign in screen. The lists on the watch are kept. */
+    fun leaveGuest() = switchMode(toGuest = false)
+
+    private fun switchMode(toGuest: Boolean) {
+        settings.edit().putBoolean("guest", toGuest).apply()
+        isGuest = toGuest
+        message = null
+        lists = cached("lists", ::parseLists).orEmpty()
+        stores = cached("stores", ::parseStores).orEmpty()
+        counts = cached("counts", ::parseCounts).orEmpty()
+        favouriteId = cache.getString("favourite", null)
+        pending = loadPending()
+        pendingAdds = loadPendingAdds()
+        listId = null
+        items = emptyList()
+        held = emptyMap()
+    }
+
     // MARK: Lists and stores
+
+    fun createList(name: String) {
+        if (name.isBlank()) return
+        local.createList(name.trim())
+        loadLists()
+    }
+
+    fun deleteList(list: String) {
+        local.deleteList(list)
+        loadLists()
+    }
 
     fun loadLists() = launchSafely {
         flush()
@@ -142,7 +188,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun rename(itemId: String, text: String, onSaved: () -> Unit) = launchSafely {
-        val updated = api.setText(itemId, text)
+        val updated = backend.setText(itemId, text)
         items = items.map { if (it.id == itemId) updated else it }
         onSaved()
         // Drops the ETag, as the cached response still has the old text.
@@ -152,7 +198,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun delete(itemId: String, onDeleted: () -> Unit) = launchSafely {
         try {
-            api.deleteItem(itemId)
+            backend.deleteItem(itemId)
         } catch (e: ApiException) {
             if (e.status != 404) throw e
         }
@@ -226,7 +272,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val store = storeId
         if (System.currentTimeMillis() < blockedUntil) return
 
-        val response = api.get("/items?listId=$list", cache.getString("etag/$list", null))
+        val response = backend.get("/items?listId=$list", cache.getString("etag/$list", null))
         val body = response.body ?: return
         // Another list may have been opened while the request was in flight.
         if (list != listId) return
@@ -234,7 +280,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         cache.edit().putString("items/$list", body).apply()
 
         if (store != null) {
-            val sorted = api.get("/item-lists/$list/sorted?storeId=$store").body!!
+            val sorted = backend.get("/item-lists/$list/sorted?storeId=$store").body!!
             groups = parseSorted(sorted)
             cache.edit().putString("sorted/$list/$store", sorted).apply()
         }
@@ -256,7 +302,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         for ((itemId, isChecked) in pending) {
             if (System.currentTimeMillis() < blockedUntil) return
             try {
-                val updated = api.setChecked(itemId, isChecked)
+                val updated = backend.setChecked(itemId, isChecked)
                 items = items.map { if (it.id == itemId) updated else it }
                 cacheChecked(itemId, updated.isChecked)
             } catch (e: ApiException) {
@@ -281,7 +327,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             pendingAdds = pendingAdds.drop(1)
             savePendingAdds()
             try {
-                api.addItem(list, text)
+                backend.addItem(list, text)
                 // Confirms what speech recognition heard.
                 Toast.makeText(getApplication(), this.text(R.string.added, text), Toast.LENGTH_SHORT).show()
             } catch (e: IOException) {
@@ -325,7 +371,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (e.code == "insufficient_scope") signOut()
             } catch (e: IOException) {
                 Log.w(TAG, "Request failed", e)
-                message = if (isSignedIn) text(R.string.offline) else text(R.string.sign_in_failed, e.message.orEmpty())
+                message = if (isSignedIn || isGuest) text(R.string.offline) else text(R.string.sign_in_failed, e.message.orEmpty())
             }
         }
     }
@@ -338,7 +384,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun <T> fetch(path: String, key: String, parse: (String) -> T): T {
-        val body = api.get(path).body!!
+        val body = backend.get(path).body!!
         cache.edit().putString(key, body).apply()
         return parse(body)
     }
