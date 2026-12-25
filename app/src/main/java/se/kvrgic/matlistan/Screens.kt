@@ -48,7 +48,13 @@ fun ListsScreen(model: MainViewModel, onOpen: (String) -> Unit) {
     val addToFavourite: (@Composable () -> Unit)? = favourite?.let { { AddButton(isVoiceIcon = true, onText = { text -> model.addItem(it.id, text) }) } }
     ListScreen("Lists", model.message, aboveTitle = addToFavourite) {
         items(model.lists, key = { it.id }) { list ->
-            ListPill(list.name, isFavourite = list.id == favourite?.id, onFavourite = { model.setFavourite(list.id) }, onClick = { onOpen(list.id) })
+            val count = model.counts[list.id] ?: 0
+            val secondary = when (count) {
+                0 -> "Empty"
+                1 -> "1 item"
+                else -> "$count items"
+            }
+            ListPill(list.name, secondary, isFavourite = list.id == favourite?.id, onFavourite = { model.setFavourite(list.id) }, onClick = { onOpen(list.id) })
         }
     }
 }

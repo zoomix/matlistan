@@ -31,6 +31,11 @@ fun parseItem(json: JSONObject) = Item(json.getString("id"), json.getString("tex
 
 fun parseItems(body: String) = JSONObject(body).getJSONArray("items").objects().map(::parseItem)
 
+fun parseCounts(body: String): Map<String, Int> {
+    val unchecked = JSONObject(body).getJSONArray("items").objects().filter { !it.getBoolean("isChecked") }
+    return unchecked.groupingBy { it.getString("listId") }.eachCount()
+}
+
 fun parseStore(json: JSONObject): Store {
     val city = if (json.isNull("city")) "" else json.getString("city")
     val lastVisitedAt = if (json.isNull("lastVisitedAt")) "" else json.getString("lastVisitedAt")

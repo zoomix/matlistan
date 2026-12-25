@@ -129,7 +129,7 @@ fun ItemPill(row: Row, onClick: () -> Unit) {
 
 /** A list, with a star beside it that makes it the favourite. */
 @Composable
-fun ListPill(name: String, isFavourite: Boolean, onFavourite: () -> Unit, onClick: () -> Unit) {
+fun ListPill(name: String, secondary: String, isFavourite: Boolean, onFavourite: () -> Unit, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val isAmbient = LocalAmbient.current
     val content = when {
@@ -145,6 +145,7 @@ fun ListPill(name: String, isFavourite: Boolean, onFavourite: () -> Unit, onClic
     Row(Modifier.fillMaxWidth().height(56.dp).clip(CircleShape).background(container), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onClick).padding(start = 18.dp), verticalArrangement = Arrangement.Center) {
             Text(name, color = content, maxLines = 1, style = MaterialTheme.typography.labelMedium)
+            Text(secondary, color = content.copy(alpha = 0.7f), maxLines = 1, style = MaterialTheme.typography.bodySmall)
         }
         Box(Modifier.width(1.dp).height(30.dp).background(content.copy(alpha = 0.15f)))
         Box(Modifier.width(48.dp).fillMaxHeight().clickable(onClick = onFavourite), contentAlignment = Alignment.Center) {

@@ -46,6 +46,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     var favouriteId by mutableStateOf(cache.getString("favourite", null))
         private set
 
+    /** Unchecked items per list id. */
+    var counts by mutableStateOf(cached("counts", ::parseCounts).orEmpty())
+        private set
+
     private var listId: String? = null
     private var storeId: String? = null
     private var items by mutableStateOf(emptyList<Item>())
@@ -99,6 +103,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun loadLists() = launchSafely {
         flush()
         lists = fetch("/item-lists", "lists", ::parseLists)
+        counts = fetch("/items", "counts", ::parseCounts)
     }
 
     fun loadStores() = launchSafely {
