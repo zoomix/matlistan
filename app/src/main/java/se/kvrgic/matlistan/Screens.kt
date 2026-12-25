@@ -4,6 +4,7 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -12,6 +13,10 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
@@ -25,6 +30,7 @@ import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.TextButton
 import kotlinx.coroutines.delay
 
 private const val SYNC_INTERVAL_MS = 30_000L
@@ -123,15 +129,33 @@ fun ShoppingScreen(model: MainViewModel, listId: String, storeId: String?, onDon
         model.finishShopping()
         onDone()
     }
-    val left = model.rows.count { !it.isChecked }
+    val rows = model.rows
+    val ticked = rows.count { it.isChecked }
+    val left = rows.size - ticked
     val unsynced = if (model.unsyncedCount > 0) "${model.unsyncedCount} to sync" else null
     val status = listOfNotNull(model.message, unsynced).joinToString(", ").ifEmpty { null }
-    val title = model.stores.find { it.id == storeId }?.name ?: "Shopping"
-    ListScreen(title, status, subtitle = "$left left") {
-        for ((index, section) in model.sections.withIndex()) {
-            if (index > 0) item { Dots() }
-            items(section, key = { it.item.id }) { row -> ItemPill(row, onClick = { model.toggle(row) }) }
+    // Lets a mistaken last tick be undone.
+    var isShowingItems by rememberSaveable { mutableStateOf(false) }
+    if (left > 0) isShowingItems = false
+
+    Box(Modifier.fillMaxSize()) {
+        if (rows.isNotEmpty() && left == 0 && !isShowingItems) {
+            ActionScreen("Finish", onAction = finish) {
+                Text("🎉", fontSize = 40.sp)
+                Text("All done!", style = MaterialTheme.typography.titleLarge)
+                Caption(status ?: "$ticked items in ${model.tripMinutes} min")
+                TextButton(onClick = { isShowingItems = true }) { Text("Undo", style = MaterialTheme.typography.labelSmall) }
+            }
+        } else {
+            val title = model.stores.find { it.id == storeId }?.name ?: "Shopping"
+            ListScreen(title, status, subtitle = "$left left") {
+                for ((index, section) in model.sections.withIndex()) {
+                    if (index > 0) item { Dots() }
+                    items(section, key = { it.item.id }) { row -> ItemPill(row, onClick = { model.toggle(row) }) }
+                }
+                item { Pill("Done", icon = "🏁", onClick = finish) }
+            }
         }
-        item { Pill("Done", icon = "🏁", onClick = finish) }
+        if (rows.isNotEmpty()) ProgressRing(ticked.toFloat() / rows.size)
     }
 }

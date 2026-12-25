@@ -164,6 +164,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun startShopping(list: String, store: String?) {
         openList(list)
         storeId = store
+        // A restarted app resumes the trip, so the clock keeps running.
+        if (trip?.first != list) cache.edit().putLong("trip/started", System.currentTimeMillis()).apply()
         groups = if (store == null) emptyList() else cached("sorted/$list/$store", ::parseSorted).orEmpty()
         cache.edit().putString("trip/list", list).putString("trip/store", store).apply()
     }
@@ -172,6 +174,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         cache.edit().remove("trip/list").remove("trip/store").apply()
         hideOngoing(getApplication())
     }
+
+    val tripMinutes: Long
+        get() = (System.currentTimeMillis() - cache.getLong("trip/started", System.currentTimeMillis())) / 60_000
 
     fun finishShopping() {
         tickedPermanent = emptySet()

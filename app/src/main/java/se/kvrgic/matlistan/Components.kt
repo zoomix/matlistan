@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -25,6 +26,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,12 +43,14 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButton
 import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ProgressIndicatorDefaults
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 
@@ -86,6 +91,22 @@ fun ActionScreen(action: String, onAction: () -> Unit, isDanger: Boolean = false
         Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 56.dp), Arrangement.Center, Alignment.CenterHorizontally) { content() }
         EdgeButton(onClick = onAction, colors = colors, modifier = Modifier.align(Alignment.BottomCenter)) { Text(action) }
     }
+}
+
+@Composable
+fun BoxScope.ProgressRing(progress: Float) {
+    if (LocalAmbient.current) return
+    // The indicator holds on to the lambda it was first given, so the lambda has to read state.
+    val currentProgress by rememberUpdatedState(progress)
+    // Open at the top, where the time is.
+    CircularProgressIndicator(
+        progress = { currentProgress },
+        modifier = Modifier.matchParentSize().padding(2.dp),
+        startAngle = 290f,
+        endAngle = 250f,
+        strokeWidth = 5.dp,
+        colors = ProgressIndicatorDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    )
 }
 
 // MARK: Rows
