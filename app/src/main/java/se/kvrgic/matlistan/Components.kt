@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
+import androidx.wear.compose.foundation.lazy.ScalingLazyListState
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
@@ -65,9 +66,9 @@ fun ListScreen(
     message: String?,
     subtitle: String? = null,
     aboveTitle: (@Composable () -> Unit)? = null,
+    state: ScalingLazyListState = rememberScalingLazyListState(),
     content: ScalingLazyListScope.() -> Unit,
 ) {
-    val state = rememberScalingLazyListState()
     ScreenScaffold(scrollState = state) { padding ->
         ScalingLazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = padding) {
             if (aboveTitle != null) item { aboveTitle() }

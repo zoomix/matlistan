@@ -67,6 +67,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val trip: Pair<String, String?>?
         get() = cache.getString("trip/list", null)?.let { it to cache.getString("trip/store", null) }
 
+    /** Freshly toggled items, with whether they were ticked before. They stay where they are until [settle]. */
+    private var held by mutableStateOf(emptyMap<String, Boolean>())
+    var toggleCount by mutableStateOf(0)
+        private set
+    val isHolding: Boolean
+        get() = held.isNotEmpty()
+
     val unsyncedCount: Int
         get() = pending.size + pendingAdds.size
 
@@ -74,17 +81,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val rows: List<Row>
         get() = items.map { Row(it, pending[it.id] ?: (it.isChecked || it.id in tickedPermanent)) }
 
-    /** Unticked items by department, followed by the ticked ones. */
+    /** Unticked items by department, followed by the ticked ones. Held items keep their old place. */
     val sections: List<List<Row>>
         get() {
             val rows = this.rows.associateBy { it.item.id }
             val grouped = groups.flatten().toSet()
             val ungrouped = items.map { it.id }.filter { it !in grouped }
             val sections = mutableListOf<List<Row>>()
+            val isPlacedAsTicked = { row: Row -> held[row.item.id] ?: row.isChecked }
             for (group in groups + listOf(ungrouped)) {
-                sections.add(group.mapNotNull { rows[it] }.filter { !it.isChecked })
+                sections.add(group.mapNotNull { rows[it] }.filter { !isPlacedAsTicked(it) })
             }
-            sections.add(rows.values.filter { it.isChecked })
+            sections.add(rows.values.filter { isPlacedAsTicked(it) })
             return sections.filter { it.isNotEmpty() }
         }
 
@@ -163,6 +171,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startShopping(list: String, store: String?) {
         openList(list)
+        held = emptyMap()
         storeId = store
         // A restarted app resumes the trip, so the clock keeps running.
         if (trip?.first != list) cache.edit().putLong("trip/started", System.currentTimeMillis()).apply()
@@ -186,6 +195,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggle(row: Row) {
         val isChecked = !row.isChecked
+        if (row.item.id !in held) held = held + (row.item.id to row.isChecked)
+        toggleCount++
         pending = pending + (row.item.id to isChecked)
         savePending()
         if (row.item.isPermanent) {
@@ -193,6 +204,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             cache.edit().putStringSet("ticked/$listId", tickedPermanent).apply()
         }
         launchSafely { flush() }
+    }
+
+    fun settle() {
+        held = emptyMap()
     }
 
     fun sync() = launchSafely {

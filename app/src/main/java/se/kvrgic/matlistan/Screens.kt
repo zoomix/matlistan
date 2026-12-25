@@ -3,6 +3,7 @@ package se.kvrgic.matlistan
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -26,14 +29,18 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.wear.compose.foundation.lazy.ScalingLazyListState
 import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TextButton
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private const val SYNC_INTERVAL_MS = 30_000L
+private const val SETTLE_AFTER_MS = 4_000L
 
 @Composable
 fun SignInScreen(model: MainViewModel) {
@@ -125,6 +132,16 @@ fun ShoppingScreen(model: MainViewModel, listId: String, storeId: String?, onDon
         }
     }
 
+    // Moves ticked items out of the way once the user has stopped tapping and scrolling.
+    val listState = rememberScalingLazyListState()
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(model.toggleCount, listState.isScrollInProgress) {
+        if (!model.isHolding || listState.isScrollInProgress) return@LaunchedEffect
+        delay(SETTLE_AFTER_MS)
+        // Outside this effect, as scrolling restarts it.
+        scope.launch { settleInPlace(model, listState) }
+    }
+
     val finish = {
         model.finishShopping()
         onDone()
@@ -139,7 +156,7 @@ fun ShoppingScreen(model: MainViewModel, listId: String, storeId: String?, onDon
     if (left > 0) isShowingItems = false
 
     Box(Modifier.fillMaxSize()) {
-        if (rows.isNotEmpty() && left == 0 && !isShowingItems) {
+        if (rows.isNotEmpty() && left == 0 && !model.isHolding && !isShowingItems) {
             ActionScreen("Finish", onAction = finish) {
                 Text("🎉", fontSize = 40.sp)
                 Text("All done!", style = MaterialTheme.typography.titleLarge)
@@ -148,7 +165,7 @@ fun ShoppingScreen(model: MainViewModel, listId: String, storeId: String?, onDon
             }
         } else {
             val title = model.stores.find { it.id == storeId }?.name ?: "Shopping"
-            ListScreen(title, status, subtitle = "$left left") {
+            ListScreen(title, status, subtitle = "$left left", state = listState) {
                 for ((index, section) in model.sections.withIndex()) {
                     if (index > 0) item { Dots() }
                     items(section, key = { it.item.id }) { row -> ItemPill(row, onClick = { model.toggle(row) }) }
@@ -158,4 +175,24 @@ fun ShoppingScreen(model: MainViewModel, listId: String, storeId: String?, onDon
         }
         if (rows.isNotEmpty()) ProgressRing(ticked.toFloat() / rows.size)
     }
+}
+
+/** Settles the ticked items, keeping the topmost unticked item on screen where it is. */
+private suspend fun settleInPlace(model: MainViewModel, state: ScalingLazyListState) {
+    val unticked = model.sections.flatten().filter { !it.isChecked }.map { it.item.id }
+    val anchor = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key in unticked }
+    val key = anchor?.key
+    val offset = anchor?.unadjustedOffset ?: 0
+    model.settle()
+
+    if (key == null) return
+    // Two frames, for the list to be recomposed and laid out again.
+    repeat(2) { withFrameNanos {} }
+    if (key == unticked.first()) {
+        // Nothing left above it, so back to where the list starts.
+        state.scrollToItem(1)
+        return
+    }
+    val moved = state.layoutInfo.visibleItemsInfo.find { it.key == key } ?: return
+    state.scrollBy((moved.unadjustedOffset - offset).toFloat())
 }
