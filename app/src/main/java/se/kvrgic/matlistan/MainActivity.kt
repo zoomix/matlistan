@@ -1,6 +1,11 @@
 package se.kvrgic.matlistan
 
+import android.Manifest
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.wear.ambient.AmbientLifecycleObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.focusable
@@ -48,6 +53,8 @@ private const val NO_STORE = "none"
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Registering for ambient mode keeps the app on screen, dimmed, instead of returning to the watch face.
+        lifecycle.addObserver(AmbientLifecycleObserver(this, object : AmbientLifecycleObserver.AmbientLifecycleCallback {}))
         setContent { MaterialTheme { App() } }
     }
 }
@@ -62,16 +69,23 @@ private fun App(model: MainViewModel = viewModel()) {
     }
 
     val navigation = rememberSwipeDismissableNavController()
+    val interrupted = remember { model.trip }
     SwipeDismissableNavHost(navController = navigation, startDestination = "lists") {
         composable("lists") {
-            LaunchedEffect(Unit) { model.loadLists() }
+            LaunchedEffect(Unit) {
+                model.leaveShopping()
+                model.loadLists()
+            }
             Screen("Lists", model.message) {
                 items(model.lists) { list -> Button(list.name, onClick = { navigation.navigate("stores/${list.id}") }) }
             }
         }
         composable("stores/{listId}") { entry ->
             val listId = entry.arguments!!.getString("listId")!!
-            LaunchedEffect(Unit) { model.loadStores() }
+            LaunchedEffect(Unit) {
+                model.leaveShopping()
+                model.loadStores()
+            }
             Screen("Store", model.message) {
                 items(model.stores) { store -> Button(store.name, store.city, onClick = { navigation.navigate("shop/$listId/${store.id}") }) }
                 item { Button("No store", onClick = { navigation.navigate("shop/$listId/$NO_STORE") }) }
@@ -83,11 +97,19 @@ private fun App(model: MainViewModel = viewModel()) {
             Shopping(model, listId, storeId, onDone = { navigation.popBackStack("lists", inclusive = false) })
         }
     }
+
+    LaunchedEffect(Unit) {
+        val (listId, storeId) = interrupted ?: return@LaunchedEffect
+        if (navigation.currentDestination?.route == "lists") navigation.navigate("shop/$listId/${storeId ?: NO_STORE}")
+    }
 }
 
 @Composable
 private fun Shopping(model: MainViewModel, listId: String, storeId: String?, onDone: () -> Unit) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val context = LocalContext.current
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { showOngoing(context) }
+    LaunchedEffect(Unit) { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }
     LaunchedEffect(listId, storeId) {
         model.startShopping(listId, storeId)
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {

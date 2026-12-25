@@ -47,6 +47,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // Permanent items always report isChecked = false, so their ticks only exist on the watch.
     private var tickedPermanent by mutableStateOf(emptySet<String>())
 
+    /** The shopping trip in progress, so that a restarted app can return to it. */
+    val trip: Pair<String, String?>?
+        get() = cache.getString("trip/list", null)?.let { it to cache.getString("trip/store", null) }
+
     val unsyncedCount: Int
         get() = pending.size
 
@@ -94,7 +98,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         items = cached("items/$list", ::parseItems).orEmpty()
         groups = if (store == null) emptyList() else cached("sorted/$list/$store", ::parseSorted).orEmpty()
         tickedPermanent = cache.getStringSet("ticked/$list", emptySet())!!.toSet()
-        cache.edit().remove("etag/$list").apply()
+        cache.edit().remove("etag/$list").putString("trip/list", list).putString("trip/store", store).apply()
+    }
+
+    fun leaveShopping() {
+        cache.edit().remove("trip/list").remove("trip/store").apply()
+        hideOngoing(getApplication())
     }
 
     fun finishShopping() {
@@ -162,6 +171,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val updated = api.setChecked(itemId, isChecked)
                 items = items.map { if (it.id == itemId) updated else it }
+                cacheChecked(itemId, updated.isChecked)
             } catch (e: ApiException) {
                 if (e.status != 404) throw e
                 Log.i(TAG, "Item $itemId is gone, dropping its tick")
@@ -175,6 +185,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // MARK: Helpers
+
+    /** Keeps the cached items up to date, so that a restart without signal shows synced ticks. */
+    private fun cacheChecked(itemId: String, isChecked: Boolean) {
+        val body = cache.getString("items/$listId", null) ?: return
+        val json = JSONObject(body)
+        for (item in json.getJSONArray("items").objects()) {
+            if (item.getString("id") == itemId) item.put("isChecked", isChecked)
+        }
+        cache.edit().putString("items/$listId", json.toString()).apply()
+    }
 
     private fun launchSafely(block: suspend () -> Unit) {
         viewModelScope.launch {
