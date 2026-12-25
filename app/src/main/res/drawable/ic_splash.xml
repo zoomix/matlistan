@@ -1,13 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path android:fillColor="@color/icon_background" android:pathData="M54,54m-36,0a36,36 0,1 1,72 0a36,36 0,1 1,-72 0" />
-    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.72" android:scaleY="0.72">
-    <path android:fillColor="#FF8A2A" android:pathData="M50,40C56,38 63,39 66,43C70,47 70,53 66,57C57,68 42,80 30,86C27,88 23,84 25,81C31,69 40,52 50,40Z" />
-    <path android:fillColor="#A8E06A" android:pathData="M62,42C60,34 62,26 68,22C73,29 71,37 66,43ZM66,44C70,36 78,32 86,34C84,42 76,47 68,47Z" />
-    <path android:strokeColor="#C75A0C" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M47,52l8,4M39,64l7,4M33,75l5,3" />
+    <group android:pivotX="54" android:pivotY="52" android:rotation="40" android:translateY="2">
+        <path android:pathData="M42,45C42,38 66,38 66,45C66,56 60,70 56.5,78C55.5,80.5 52.5,80.5 51.5,78C48,70 42,56 42,45Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="42" android:startY="58" android:endX="66" android:endY="58">
+                    <item android:offset="0" android:color="#FFB547" />
+                    <item android:offset="0.45" android:color="#FF8A2A" />
+                    <item android:offset="1" android:color="#D95B0B" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:strokeColor="#C75A0C" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M46,51l7,2M62,58l-7,2M49,66l5,1.5" />
+        <path android:fillColor="#2B4417" android:pathData="M54,42C47,36 46,27 51,23C56,28 58,35 54,42Z" />
+        <path android:fillColor="#3F6B1F" android:pathData="M53,42C45,43 38,39 37,32C45,30 52,35 53,42Z" />
+        <path android:fillColor="#3F6B1F" android:pathData="M55,42C56,34 62,29 71,31C69,39 63,43 55,42Z" />
     </group>
 </vector>
