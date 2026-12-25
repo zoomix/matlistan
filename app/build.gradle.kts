@@ -11,18 +11,31 @@ android {
     defaultConfig {
         applicationId = "se.kvrgic.carrot"
         minSdk = 30
-        targetSdk = 34
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
     }
 
+    signingConfigs {
+        // The key and its passwords stay out of the repository, in ~/.gradle/gradle.properties.
+        val storePath = providers.gradleProperty("carrot.storeFile").orNull
+        if (storePath != null) {
+            create("upload") {
+                storeFile = file(storePath)
+                storePassword = providers.gradleProperty("carrot.storePassword").get()
+                keyAlias = providers.gradleProperty("carrot.keyAlias").get()
+                keyPassword = providers.gradleProperty("carrot.keyPassword").get()
+            }
+        }
+    }
+
     buildTypes {
-        // Compose is too slow to judge in a debug build on a watch. Signed with the debug key, as the app is only sideloaded.
+        // Compose is too slow to judge in a debug build on a watch. Without an upload key, the debug key is good enough for sideloading.
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }
     }
 

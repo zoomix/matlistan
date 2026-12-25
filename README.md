@@ -43,7 +43,7 @@ The code is Kotlin with Compose for Wear OS, and lives in `app/src/main/java/se/
    ./gradlew assembleRelease
    ```
 
-   The release build is signed with the debug key, which is fine for sideloading but not for a store. Use it rather than the debug build, which is very slow on a watch.
+   Without a key of your own, the release build is signed with the debug key, which is fine for sideloading but not for a store. To sign with your own, set `carrot.storeFile`, `carrot.storePassword`, `carrot.keyAlias` and `carrot.keyPassword` in `~/.gradle/gradle.properties`, and build the bundle for Play with `./gradlew bundleRelease`. Use it rather than the debug build, which is very slow on a watch.
 4. **Connect the watch.** Enable developer options (tap the build number seven times), then turn on *ADB debugging* and *Wireless debugging*. Pair using the code shown under *Pair new device*, then connect to the address on the *Wireless debugging* screen:
 
    ```sh
