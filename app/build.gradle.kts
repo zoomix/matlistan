@@ -16,6 +16,16 @@ android {
         versionName = "0.1"
     }
 
+    buildTypes {
+        // Compose is too slow to judge in a debug build on a watch. Signed with the debug key, as the app is only sideloaded.
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
     buildFeatures {
         compose = true
     }
