@@ -15,11 +15,11 @@ private const val NOTIFICATION_ID = 1
 /** Marks shopping as ongoing, which puts an icon on the watch face that leads back to the app. */
 fun showOngoing(context: Context) {
     val notifications = NotificationManagerCompat.from(context)
-    notifications.createNotificationChannel(NotificationChannel(CHANNEL_ID, "Shopping", NotificationManager.IMPORTANCE_LOW))
+    notifications.createNotificationChannel(NotificationChannel(CHANNEL_ID, context.getString(R.string.shopping), NotificationManager.IMPORTANCE_LOW))
     val openApp = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
     val notification = NotificationCompat.Builder(context, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_ongoing)
-        .setContentTitle("Shopping")
+        .setContentTitle(context.getString(R.string.shopping))
         .setContentIntent(openApp)
         .setOngoing(true)
     OngoingActivity.Builder(context, NOTIFICATION_ID, notification)

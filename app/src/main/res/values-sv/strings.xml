@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sign_in">Logga in</string>
+    <string name="sign_in_on_phone">Logga in på telefonen</string>
+    <string name="continue_on_phone">Fortsätt på telefonen</string>
+    <string name="lists">Listor</string>
+    <string name="list">Lista</string>
+    <string name="empty">Tom</string>
+    <string name="add_item">Lägg till vara</string>
+    <string name="added">La till %1$s</string>
+    <string name="go_shopping">Börja handla</string>
+    <string name="favourite">Favorit</string>
+    <string name="edit">Ändra</string>
+    <string name="tap_to_rename">Tryck för att byta namn</string>
+    <string name="name">Namn</string>
+    <string name="amount">Mängd</string>
+    <string name="save">Spara</string>
+    <string name="delete">Ta bort</string>
+    <string name="delete_question">Ta bort %1$s?</string>
+    <string name="swipe_to_keep">Svep höger för att behålla</string>
+    <string name="where_to">Vilken butik?</string>
+    <string name="no_store">Ingen butik</string>
+    <string name="unsorted">Osorterat</string>
+    <string name="shopping">Handlar</string>
+    <string name="left">%1$d kvar</string>
+    <string name="done">Klar</string>
+    <string name="finish">Avsluta</string>
+    <string name="all_done">Allt klart!</string>
+    <string name="undo">Ångra</string>
+    <string name="offline">Offline</string>
+    <string name="error">Fel: %1$s</string>
+    <string name="premium_required">Alacart premium krävs</string>
+    <string name="changes_not_allowed">Ändringar tillåts inte. Logga in igen och tillåt dem.</string>
+    <string name="sign_in_failed">Inloggningen misslyckades: %1$s</string>
+    <plurals name="items">
+        <item quantity="one">%1$d vara</item>
+        <item quantity="other">%1$d varor</item>
+    </plurals>
+    <plurals name="done_summary">
+        <item quantity="one">%1$d vara på %2$d min</item>
+        <item quantity="other">%1$d varor på %2$d min</item>
+    </plurals>
+</resources>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Matlistan</string>
+    <string name="sign_in">Sign in</string>
+    <string name="sign_in_on_phone">Sign in on your phone</string>
+    <string name="continue_on_phone">Continue on your phone</string>
+    <string name="lists">Lists</string>
+    <string name="list">List</string>
+    <string name="empty">Empty</string>
+    <string name="add_item">Add item</string>
+    <string name="added">Added %1$s</string>
+    <string name="go_shopping">Go shopping</string>
+    <string name="favourite">Favourite</string>
+    <string name="edit">Edit</string>
+    <string name="tap_to_rename">Tap to rename</string>
+    <string name="name">Name</string>
+    <string name="amount">Amount</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="delete_question">Delete %1$s?</string>
+    <string name="swipe_to_keep">Swipe right to keep it</string>
+    <string name="where_to">Where to?</string>
+    <string name="no_store">No store</string>
+    <string name="unsorted">Unsorted</string>
+    <string name="shopping">Shopping</string>
+    <string name="left">%1$d left</string>
+    <string name="done">Done</string>
+    <string name="finish">Finish</string>
+    <string name="all_done">All done!</string>
+    <string name="undo">Undo</string>
+    <string name="offline">Offline</string>
+    <string name="error">Error: %1$s</string>
+    <string name="premium_required">Alacart premium required</string>
+    <string name="changes_not_allowed">Changes not allowed. Sign in again and allow them.</string>
+    <string name="sign_in_failed">Sign in failed: %1$s</string>
+    <plurals name="items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="done_summary">
+        <item quantity="one">%1$d item in %2$d min</item>
+        <item quantity="other">%1$d items in %2$d min</item>
+    </plurals>
+</resources>

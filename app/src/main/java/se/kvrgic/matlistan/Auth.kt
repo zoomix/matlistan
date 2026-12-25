@@ -50,8 +50,8 @@ class Auth(private val context: Context, private val http: OkHttpClient) {
             .build()
 
         val response = authorize(request)
-        if (response.getQueryParameter("state") != state) throw IOException("Sign in failed: state mismatch")
-        val code = response.getQueryParameter("code") ?: throw IOException("Sign in failed: ${response.getQueryParameter("error")}")
+        if (response.getQueryParameter("state") != state) throw IOException("state mismatch")
+        val code = response.getQueryParameter("code") ?: throw IOException("${response.getQueryParameter("error")}")
 
         val form = FormBody.Builder()
             .add("grant_type", "authorization_code")
@@ -69,12 +69,12 @@ class Auth(private val context: Context, private val http: OkHttpClient) {
             override fun onAuthorizationResponse(request: OAuthRequest, response: OAuthResponse) {
                 client.close()
                 val url = response.responseUrl
-                if (url != null) continuation.resume(url) else continuation.resumeWithException(IOException("Sign in failed: ${response.errorCode}"))
+                if (url != null) continuation.resume(url) else continuation.resumeWithException(IOException("${response.errorCode}"))
             }
 
             override fun onAuthorizationError(request: OAuthRequest, errorCode: Int) {
                 client.close()
-                continuation.resumeWithException(IOException("Sign in failed: $errorCode. Is the phone connected?"))
+                continuation.resumeWithException(IOException("$errorCode. Is the phone connected?"))
             }
         }
         client.sendAuthorizationRequest(request, context.mainExecutor, callback)

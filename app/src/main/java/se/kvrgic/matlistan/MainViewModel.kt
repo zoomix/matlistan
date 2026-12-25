@@ -96,7 +96,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // MARK: Account
 
     fun signIn() = launchSafely {
-        message = "Continue on your phone"
+        message = text(R.string.continue_on_phone)
         auth.signIn()
         isSignedIn = true
         message = null
@@ -283,7 +283,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 api.addItem(list, text)
                 // Confirms what speech recognition heard.
-                Toast.makeText(getApplication(), "Added $text", Toast.LENGTH_SHORT).show()
+                Toast.makeText(getApplication(), this.text(R.string.added, text), Toast.LENGTH_SHORT).show()
             } catch (e: IOException) {
                 val neverSent = e is UnknownHostException || e is ConnectException || e is SignedOutException || (e is ApiException && e.status in listOf(401, 429))
                 if (!neverSent) throw e
@@ -318,17 +318,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 Log.w(TAG, "Request failed", e)
                 blockedUntil = System.currentTimeMillis() + e.retryAfterSeconds * 1000
                 message = when (e.code) {
-                    "premium_required" -> "Alacart premium required"
-                    "insufficient_scope" -> "Changes not allowed. Sign in again and allow them."
-                    else -> "Error: ${e.code}"
+                    "premium_required" -> text(R.string.premium_required)
+                    "insufficient_scope" -> text(R.string.changes_not_allowed)
+                    else -> text(R.string.error, e.code)
                 }
                 if (e.code == "insufficient_scope") signOut()
             } catch (e: IOException) {
                 Log.w(TAG, "Request failed", e)
-                message = if (isSignedIn) "Offline" else e.message
+                message = if (isSignedIn) text(R.string.offline) else text(R.string.sign_in_failed, e.message.orEmpty())
             }
         }
     }
+
+    private fun text(id: Int, vararg arguments: Any) = getApplication<Application>().getString(id, *arguments)
 
     private fun signOut() {
         auth.signOut()

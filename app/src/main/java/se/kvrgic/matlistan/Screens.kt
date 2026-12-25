@@ -1,5 +1,7 @@
 package se.kvrgic.matlistan
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,10 +46,10 @@ private const val SETTLE_AFTER_MS = 4_000L
 
 @Composable
 fun SignInScreen(model: MainViewModel) {
-    ActionScreen("Sign in", onAction = { model.signIn() }) {
+    ActionScreen(stringResource(R.string.sign_in), onAction = { model.signIn() }) {
         Text("🥕", fontSize = 48.sp)
-        Text("Matlistan", style = MaterialTheme.typography.titleLarge)
-        Caption(model.message ?: "Sign in on your phone")
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+        Caption(model.message ?: stringResource(R.string.sign_in_on_phone))
     }
 }
 
@@ -59,14 +61,10 @@ fun ListsScreen(model: MainViewModel, onOpen: (String) -> Unit) {
     }
     val favourite = model.favourite
     val addToFavourite: (@Composable () -> Unit)? = favourite?.let { { AddButton(isVoiceIcon = true, onText = { text -> model.addItem(it.id, text) }) } }
-    ListScreen("Lists", model.message, aboveTitle = addToFavourite) {
+    ListScreen(stringResource(R.string.lists), model.message, aboveTitle = addToFavourite) {
         items(model.lists, key = { it.id }) { list ->
             val count = model.counts[list.id] ?: 0
-            val secondary = when (count) {
-                0 -> "Empty"
-                1 -> "1 item"
-                else -> "$count items"
-            }
+            val secondary = if (count == 0) stringResource(R.string.empty) else pluralStringResource(R.plurals.items, count, count)
             ListPill(list.name, secondary, isFavourite = list.id == favourite?.id, onFavourite = { model.setFavourite(list.id) }, onClick = { onOpen(list.id) })
         }
     }
@@ -79,13 +77,13 @@ fun ItemsScreen(model: MainViewModel, listId: String, onShop: () -> Unit, onEdit
         model.openList(listId)
         model.sync()
     }
-    val name = model.lists.find { it.id == listId }?.name ?: "List"
+    val name = model.lists.find { it.id == listId }?.name ?: stringResource(R.string.list)
     val left = model.rows.count { !it.isChecked }
-    ListScreen(name, model.message, subtitle = if (left == 1) "1 item" else "$left items") {
+    ListScreen(name, model.message, subtitle = pluralStringResource(R.plurals.items, left, left)) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AddButton(isVoiceIcon = false, onText = { model.addItem(listId, it) })
-                RoundButton(rememberVectorPainter(Icons.Default.ShoppingCart), "Go shopping", isMain = true, onClick = onShop)
+                RoundButton(rememberVectorPainter(Icons.Default.ShoppingCart), stringResource(R.string.go_shopping), isMain = true, onClick = onShop)
             }
         }
         items(model.rows, key = { it.item.id }) { row -> ItemPill(row, onClick = { onEdit(row.item.id) }) }
@@ -95,10 +93,10 @@ fun ItemsScreen(model: MainViewModel, listId: String, onShop: () -> Unit, onEdit
 @Composable
 fun ConfirmDeleteScreen(model: MainViewModel, itemId: String, onDeleted: () -> Unit) {
     val text = model.rows.find { it.item.id == itemId }?.item?.text.orEmpty()
-    ActionScreen("Delete", onAction = { model.delete(itemId, onDeleted) }, isDanger = true) {
+    ActionScreen(stringResource(R.string.delete), onAction = { model.delete(itemId, onDeleted) }, isDanger = true) {
         Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(36.dp))
-        Text("Delete $text?", textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium, maxLines = 3)
-        Caption(model.message ?: "Swipe right to keep it")
+        Text(stringResource(R.string.delete_question, text), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium, maxLines = 3)
+        Caption(model.message ?: stringResource(R.string.swipe_to_keep))
     }
 }
 
@@ -108,11 +106,11 @@ fun StoreScreen(model: MainViewModel, onStore: (String?) -> Unit) {
         model.leaveShopping()
         model.loadStores()
     }
-    ListScreen("Where to?", model.message) {
+    ListScreen(stringResource(R.string.where_to), model.message) {
         items(model.stores, key = { it.id }) { store ->
             Pill(store.name, store.city, icon = if (store.isFavorite) "⭐" else "🏪", isHighlighted = store.isFavorite, onClick = { onStore(store.id) })
         }
-        item { Pill("No store", "Unsorted", icon = "🛒", onClick = { onStore(null) }) }
+        item { Pill(stringResource(R.string.no_store), stringResource(R.string.unsorted), icon = "🛒", onClick = { onStore(null) }) }
     }
 }
 
@@ -150,27 +148,27 @@ fun ShoppingScreen(model: MainViewModel, listId: String, storeId: String?, onDon
     val ticked = rows.count { it.isChecked }
     val left = rows.size - ticked
     // Being offline shows in the ring instead, as a line of text coming and going makes the list jump.
-    val status = model.message?.takeIf { it != "Offline" }
+    val status = model.message?.takeIf { it != stringResource(R.string.offline) }
     // Lets a mistaken last tick be undone.
     var isShowingItems by rememberSaveable { mutableStateOf(false) }
     if (left > 0) isShowingItems = false
 
     Box(Modifier.fillMaxSize()) {
         if (rows.isNotEmpty() && left == 0 && !model.isHolding && !isShowingItems) {
-            ActionScreen("Finish", onAction = finish) {
+            ActionScreen(stringResource(R.string.finish), onAction = finish) {
                 Text("🎉", fontSize = 40.sp)
-                Text("All done!", style = MaterialTheme.typography.titleLarge)
-                Caption(status ?: "$ticked items in ${model.tripMinutes} min")
-                TextButton(onClick = { isShowingItems = true }) { Text("Undo", style = MaterialTheme.typography.labelSmall) }
+                Text(stringResource(R.string.all_done), style = MaterialTheme.typography.titleLarge)
+                Caption(status ?: pluralStringResource(R.plurals.done_summary, ticked, ticked, model.tripMinutes.toInt()))
+                TextButton(onClick = { isShowingItems = true }) { Text(stringResource(R.string.undo), style = MaterialTheme.typography.labelSmall) }
             }
         } else {
-            val title = model.stores.find { it.id == storeId }?.name ?: "Shopping"
-            ListScreen(title, status, subtitle = "$left left", state = listState) {
+            val title = model.stores.find { it.id == storeId }?.name ?: stringResource(R.string.shopping)
+            ListScreen(title, status, subtitle = stringResource(R.string.left, left), state = listState) {
                 for ((index, section) in model.sections.withIndex()) {
                     if (index > 0) item { Dots() }
                     items(section, key = { it.item.id }) { row -> ItemPill(row, onClick = { model.toggle(row) }) }
                 }
-                item { Pill("Done", icon = "🏁", onClick = finish) }
+                item { Pill(stringResource(R.string.done), icon = "🏁", onClick = finish) }
             }
         }
         if (rows.isNotEmpty()) {

@@ -1,5 +1,6 @@
 package se.kvrgic.matlistan
 
+import androidx.compose.ui.res.stringResource
 import android.app.RemoteInput
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -64,8 +65,8 @@ fun EditItem(model: MainViewModel, itemId: String, onSaved: () -> Unit, onDelete
     val original = splitItemText(item?.text.orEmpty())
     var amount by rememberSaveable { mutableStateOf(original.first) }
     var name by rememberSaveable { mutableStateOf(original.second) }
-    val editAmount = rememberTextInput("Amount") { amount = it }
-    val editName = rememberTextInput("Name") { if (it.isNotEmpty()) name = it }
+    val editAmount = rememberTextInput(stringResource(R.string.amount)) { amount = it }
+    val editName = rememberTextInput(stringResource(R.string.name)) { if (it.isNotEmpty()) name = it }
 
     val number = amount.takeWhile { it.isDigit() }
     val unit = amount.drop(number.length)
@@ -73,11 +74,11 @@ fun EditItem(model: MainViewModel, itemId: String, onSaved: () -> Unit, onDelete
 
     val state = rememberScalingLazyListState()
     val save = { model.rename(itemId, "$amount $name".trim(), onSaved) }
-    ScreenScaffold(scrollState = state, edgeButton = { EdgeButton(onClick = { save() }) { Text("Save") } }) { padding ->
+    ScreenScaffold(scrollState = state, edgeButton = { EdgeButton(onClick = { save() }) { Text(stringResource(R.string.save)) } }) { padding ->
         ScalingLazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = padding) {
-            item { ListHeader { Text("Edit", color = MaterialTheme.colorScheme.primary) } }
+            item { ListHeader { Text(stringResource(R.string.edit), color = MaterialTheme.colorScheme.primary) } }
             if (model.message != null) item { Caption(model.message!!) }
-            item { Pill(name.replaceFirstChar { it.uppercase() }, "Tap to rename", onClick = editName) }
+            item { Pill(name.replaceFirstChar { it.uppercase() }, stringResource(R.string.tap_to_rename), onClick = editName) }
             item {
                 Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, CircleShape).padding(4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Stepper("−", onClick = { amount = if (count > 1) "${count - 1}$unit" else "" })
@@ -85,7 +86,7 @@ fun EditItem(model: MainViewModel, itemId: String, onSaved: () -> Unit, onDelete
                     Stepper("+", onClick = { amount = if (number.isEmpty()) "2$unit" else "${count + 1}$unit" })
                 }
             }
-            item { TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth(), colors = TextButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Delete") } }
+            item { TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth(), colors = TextButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.delete)) } }
         }
     }
 }

@@ -1,5 +1,6 @@
 package se.kvrgic.matlistan
 
+import androidx.compose.ui.res.stringResource
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.speech.RecognizerIntent
@@ -176,7 +177,7 @@ fun ListPill(name: String, secondary: String, isFavourite: Boolean, onFavourite:
         }
         Box(Modifier.width(1.dp).height(30.dp).background(content.copy(alpha = 0.15f)))
         Box(Modifier.width(48.dp).fillMaxHeight().clickable(onClick = onFavourite), contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.Star, contentDescription = "Favourite", tint = if (isAmbient) Dimmed else if (isFavourite) Gold else Color(0xFF6C7064))
+            Icon(Icons.Default.Star, contentDescription = stringResource(R.string.favourite), tint = if (isAmbient) Dimmed else if (isFavourite) Gold else Color(0xFF6C7064))
         }
     }
 }
@@ -214,13 +215,13 @@ fun RoundButton(painter: Painter, description: String, isMain: Boolean, width: I
 /** Asks for an item by voice, or by keyboard on a watch without speech recognition. */
 @Composable
 fun AddButton(isVoiceIcon: Boolean, onText: (String) -> Unit) {
-    val typeText = rememberTextInput("Add item", onText)
+    val typeText = rememberTextInput(stringResource(R.string.add_item), onText)
     val speech = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
         if (!spoken.isNullOrBlank()) onText(spoken.trim())
     }
     val painter = if (isVoiceIcon) painterResource(R.drawable.ic_mic) else rememberVectorPainter(Icons.Default.Add)
-    RoundButton(painter, "Add item", isMain = isVoiceIcon, width = if (isVoiceIcon) 84 else 60, onClick = {
+    RoundButton(painter, stringResource(R.string.add_item), isMain = isVoiceIcon, width = if (isVoiceIcon) 84 else 60, onClick = {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, SPEECH_LANGUAGE)
