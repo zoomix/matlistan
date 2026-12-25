@@ -1,6 +1,9 @@
 package se.kvrgic.matlistan
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.IntrinsicSize
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.speech.RecognizerIntent
@@ -91,7 +94,7 @@ fun ActionScreen(action: String, onAction: () -> Unit, isDanger: Boolean = false
         ButtonDefaults.buttonColors()
     }
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 56.dp), Arrangement.Center, Alignment.CenterHorizontally) { content() }
+        Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 56.dp).verticalScroll(rememberScrollState()), Arrangement.Center, Alignment.CenterHorizontally) { content() }
         EdgeButton(onClick = onAction, colors = colors, modifier = Modifier.align(Alignment.BottomCenter)) { Text(action) }
     }
 }
@@ -170,7 +173,7 @@ fun ListPill(name: String, secondary: String, isFavourite: Boolean, onFavourite:
         isFavourite -> scheme.primaryContainer
         else -> scheme.surfaceContainer
     }
-    Row(Modifier.fillMaxWidth().height(56.dp).clip(CircleShape).background(container), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).height(IntrinsicSize.Min).clip(CircleShape).background(container), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onClick).padding(start = 18.dp), verticalArrangement = Arrangement.Center) {
             Text(name, color = content, maxLines = 1, style = MaterialTheme.typography.labelMedium)
             Text(secondary, color = content.copy(alpha = 0.7f), maxLines = 1, style = MaterialTheme.typography.bodySmall)
