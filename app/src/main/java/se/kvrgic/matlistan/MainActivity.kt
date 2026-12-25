@@ -30,6 +30,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -115,9 +119,13 @@ private fun App(model: MainViewModel = viewModel()) {
                     }
                 }
                 items(model.rows, key = { it.item.id }) { row ->
-                    ItemChip(row.item.text, isDimmed = row.isChecked, onClick = {})
+                    ItemChip(row.item.text, isDimmed = row.isChecked, onClick = { navigation.navigate("edit/${row.item.id}") })
                 }
             }
+        }
+        composable("edit/{itemId}") { entry ->
+            val itemId = entry.arguments!!.getString("itemId")!!
+            EditItem(model, itemId, onDone = { navigation.popBackStack() })
         }
         composable("stores/{listId}") { entry ->
             val listId = entry.arguments!!.getString("listId")!!
@@ -173,6 +181,31 @@ private fun Shopping(model: MainViewModel, listId: String, storeId: String?, onD
                 onDone()
             })
         }
+    }
+}
+
+@Composable
+private fun EditItem(model: MainViewModel, itemId: String, onDone: () -> Unit) {
+    val item = model.rows.find { it.item.id == itemId }?.item
+    val original = splitItemText(item?.text.orEmpty())
+    var amount by rememberSaveable { mutableStateOf(original.first) }
+    var name by rememberSaveable { mutableStateOf(original.second) }
+    val editAmount = rememberTextInput("Amount") { amount = it }
+    val editName = rememberTextInput("Name") { if (it.isNotEmpty()) name = it }
+
+    Screen("Edit item", model.message) {
+        item { ItemChip(name, "Name", onClick = editName) }
+        item { ItemChip(amount.ifEmpty { "-" }, "Amount", onClick = editAmount) }
+        item {
+            val number = amount.takeWhile { it.isDigit() }
+            val unit = amount.drop(number.length)
+            val count = number.toIntOrNull() ?: 1
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Button(onClick = { amount = if (count > 1) "${count - 1}$unit" else "" }) { Text("−") }
+                Button(onClick = { amount = if (number.isEmpty()) "2$unit" else "${count + 1}$unit" }) { Text("+") }
+            }
+        }
+        item { ItemChip("Save", onClick = { model.rename(itemId, "$amount $name".trim(), onDone) }) }
     }
 }
 

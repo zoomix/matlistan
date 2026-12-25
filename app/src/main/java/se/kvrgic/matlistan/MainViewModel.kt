@@ -131,6 +131,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun rename(itemId: String, text: String, onSaved: () -> Unit) = launchSafely {
+        val updated = api.setText(itemId, text)
+        items = items.map { if (it.id == itemId) updated else it }
+        onSaved()
+        // Drops the ETag, as the cached response still has the old text.
+        cache.edit().remove("etag/$listId").apply()
+        refresh()
+    }
+
     // MARK: Shopping
 
     fun startShopping(list: String, store: String?) {

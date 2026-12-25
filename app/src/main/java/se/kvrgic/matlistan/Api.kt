@@ -59,6 +59,7 @@ class Api(private val auth: Auth, private val http: OkHttpClient) {
 
     suspend fun setChecked(itemId: String, isChecked: Boolean) = patchItem(itemId, JSONObject().put("isChecked", isChecked))
 
+    suspend fun setText(itemId: String, text: String) = patchItem(itemId, JSONObject().put("text", text))
 
     suspend fun addItem(listId: String, text: String) {
         val body = JSONObject().put("listId", listId).put("texts", JSONArray().put(text))
