@@ -1,6 +1,17 @@
 package se.kvrgic.matlistan
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.wear.compose.material.Button
+import androidx.wear.compose.material.Icon
+import androidx.wear.compose.material.SplitToggleChip
 import android.os.Bundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -49,6 +60,7 @@ import kotlinx.coroutines.launch
 
 private const val SYNC_INTERVAL_MS = 30_000L
 private const val NO_STORE = "none"
+private const val SPEECH_LANGUAGE = "sv-SE"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,7 +75,7 @@ class MainActivity : ComponentActivity() {
 private fun App(model: MainViewModel = viewModel()) {
     if (!model.isSignedIn) {
         Screen("Matlistan", model.message) {
-            item { Button("Sign in", onClick = { model.signIn() }) }
+            item { ItemChip("Sign in", onClick = { model.signIn() }) }
         }
         return
     }
@@ -76,8 +88,12 @@ private fun App(model: MainViewModel = viewModel()) {
                 model.leaveShopping()
                 model.loadLists()
             }
-            Screen("Lists", model.message) {
-                items(model.lists) { list -> Button(list.name, onClick = { navigation.navigate("stores/${list.id}") }) }
+            val favourite = model.favourite
+            val addToFavourite: (@Composable () -> Unit)? = favourite?.let { { AddButton(onText = { text -> model.addItem(it.id, text) }) } }
+            Screen("Lists", model.message, aboveTitle = addToFavourite) {
+                items(model.lists) { list ->
+                    ListChip(list.name, isFavourite = list.id == favourite?.id, onFavourite = { model.setFavourite(list.id) }, onClick = { navigation.navigate("stores/${list.id}") })
+                }
             }
         }
         composable("stores/{listId}") { entry ->
@@ -87,8 +103,8 @@ private fun App(model: MainViewModel = viewModel()) {
                 model.loadStores()
             }
             Screen("Store", model.message) {
-                items(model.stores) { store -> Button(store.name, store.city, onClick = { navigation.navigate("shop/$listId/${store.id}") }) }
-                item { Button("No store", onClick = { navigation.navigate("shop/$listId/$NO_STORE") }) }
+                items(model.stores) { store -> ItemChip(store.name, store.city, onClick = { navigation.navigate("shop/$listId/${store.id}") }) }
+                item { ItemChip("No store", onClick = { navigation.navigate("shop/$listId/$NO_STORE") }) }
             }
         }
         composable("shop/{listId}/{storeId}") { entry ->
@@ -124,12 +140,12 @@ private fun Shopping(model: MainViewModel, listId: String, storeId: String?, onD
     Screen("Shopping", listOfNotNull(model.message, unsynced).joinToString(", ").ifEmpty { null }) {
         for (section in model.sections) {
             items(section, key = { it.item.id }) { row ->
-                Button(row.item.text, isDimmed = row.isChecked, onClick = { model.toggle(row) })
+                ItemChip(row.item.text, isDimmed = row.isChecked, onClick = { model.toggle(row) })
             }
             item { Spacer(Modifier.height(8.dp)) }
         }
         item {
-            Button("Done", onClick = {
+            ItemChip("Done", onClick = {
                 model.finishShopping()
                 onDone()
             })
@@ -140,7 +156,7 @@ private fun Shopping(model: MainViewModel, listId: String, storeId: String?, onD
 // MARK: Components
 
 @Composable
-private fun Screen(title: String, message: String?, content: ScalingLazyListScope.() -> Unit) {
+private fun Screen(title: String, message: String?, aboveTitle: (@Composable () -> Unit)? = null, content: ScalingLazyListScope.() -> Unit) {
     val state = rememberScalingLazyListState()
     val focus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
@@ -155,6 +171,7 @@ private fun Screen(title: String, message: String?, content: ScalingLazyListScop
             .focusRequester(focus)
             .focusable()
         ScalingLazyColumn(state = state, modifier = Modifier.fillMaxSize().then(rotary)) {
+            if (aboveTitle != null) item { aboveTitle() }
             item { ListHeader { Text(title) } }
             if (message != null) item { Text(message, textAlign = TextAlign.Center, style = MaterialTheme.typography.caption2) }
             content()
@@ -163,12 +180,49 @@ private fun Screen(title: String, message: String?, content: ScalingLazyListScop
 }
 
 @Composable
-private fun Button(label: String, secondary: String? = null, isDimmed: Boolean = false, onClick: () -> Unit) {
+private fun ItemChip(label: String, secondary: String? = null, isDimmed: Boolean = false, onClick: () -> Unit) {
     Chip(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         colors = if (isDimmed) ChipDefaults.childChipColors() else ChipDefaults.secondaryChipColors(),
         label = { Text(label, textDecoration = if (isDimmed) TextDecoration.LineThrough else null) },
         secondaryLabel = secondary?.takeIf { it.isNotEmpty() }?.let { { Text(it) } },
+    )
+}
+
+@Composable
+private fun IconAction(icon: ImageVector, description: String, onClick: () -> Unit) {
+    Button(onClick = onClick) { Icon(icon, contentDescription = description) }
+}
+
+/** Asks for an item by voice, or by keyboard on a watch without speech recognition. */
+@Composable
+private fun AddButton(onText: (String) -> Unit) {
+    val typeText = rememberTextInput("Add item", onText)
+    val speech = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (!spoken.isNullOrBlank()) onText(spoken.trim())
+    }
+    IconAction(Icons.Default.Add, "Add item", onClick = {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, SPEECH_LANGUAGE)
+        try {
+            speech.launch(intent)
+        } catch (e: ActivityNotFoundException) {
+            typeText()
+        }
+    })
+}
+
+@Composable
+private fun ListChip(name: String, isFavourite: Boolean, onFavourite: () -> Unit, onClick: () -> Unit) {
+    SplitToggleChip(
+        checked = isFavourite,
+        onCheckedChange = { onFavourite() },
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(name) },
+        toggleControl = { Icon(Icons.Default.Star, contentDescription = "Favourite", tint = if (isFavourite) Color(0xFFFFC107) else Color.Gray) },
     )
 }

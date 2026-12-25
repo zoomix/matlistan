@@ -12,7 +12,7 @@ import java.io.IOException
 
 private const val API = "https://api.alacart.io/v1"
 
-data class ItemList(val id: String, val name: String)
+data class ItemList(val id: String, val name: String, val isDefault: Boolean)
 
 data class Store(val id: String, val name: String, val city: String, val isFavorite: Boolean, val lastVisitedAt: String)
 
@@ -25,7 +25,7 @@ data class Response(val body: String?, val etag: String?)
 
 fun JSONArray.objects(): List<JSONObject> = List(length()) { getJSONObject(it) }
 
-fun parseLists(body: String) = JSONObject(body).getJSONArray("itemLists").objects().map { ItemList(it.getString("id"), it.getString("name")) }
+fun parseLists(body: String) = JSONObject(body).getJSONArray("itemLists").objects().map { ItemList(it.getString("id"), it.getString("name"), it.getBoolean("isDefault")) }
 
 fun parseItem(json: JSONObject) = Item(json.getString("id"), json.getString("text"), json.getBoolean("isChecked"), json.getBoolean("isPermanent"))
 
@@ -57,11 +57,20 @@ class Api(private val auth: Auth, private val http: OkHttpClient) {
         return send(builder)
     }
 
-    suspend fun setChecked(itemId: String, isChecked: Boolean): Item {
-        val body = JSONObject().put("isChecked", isChecked).toString().toRequestBody("application/json".toMediaType())
-        val response = send(Request.Builder().url("$API/items/$itemId").patch(body))
+    suspend fun setChecked(itemId: String, isChecked: Boolean) = patchItem(itemId, JSONObject().put("isChecked", isChecked))
+
+
+    suspend fun addItem(listId: String, text: String) {
+        val body = JSONObject().put("listId", listId).put("texts", JSONArray().put(text))
+        send(Request.Builder().url("$API/items").post(body.toRequestBody()))
+    }
+
+    private suspend fun patchItem(itemId: String, changes: JSONObject): Item {
+        val response = send(Request.Builder().url("$API/items/$itemId").patch(changes.toRequestBody()))
         return parseItem(JSONObject(response.body!!))
     }
+
+    private fun JSONObject.toRequestBody() = toString().toRequestBody("application/json".toMediaType())
 
     private suspend fun send(builder: Request.Builder): Response = withContext(Dispatchers.IO) {
         var token = auth.accessToken()

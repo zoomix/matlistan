@@ -3,6 +3,7 @@ package se.kvrgic.matlistan
 import android.app.Application
 import android.content.Context
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,8 +12,11 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import okhttp3.OkHttpClient
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.net.ConnectException
+import java.net.UnknownHostException
 
 private const val TAG = "Matlistan"
 
@@ -39,6 +43,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     var stores by mutableStateOf(cached("stores", ::parseStores).orEmpty())
         private set
 
+    var favouriteId by mutableStateOf(cache.getString("favourite", null))
+        private set
+
     private var listId: String? = null
     private var storeId: String? = null
     private var items by mutableStateOf(emptyList<Item>())
@@ -46,13 +53,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var pending by mutableStateOf(loadPending())
     // Permanent items always report isChecked = false, so their ticks only exist on the watch.
     private var tickedPermanent by mutableStateOf(emptySet<String>())
+    private var pendingAdds by mutableStateOf(loadPendingAdds())
+
+    /** The list that quick add goes to. The account's default list until the user picks one. */
+    val favourite: ItemList?
+        get() = lists.find { it.id == favouriteId } ?: lists.find { it.isDefault }
 
     /** The shopping trip in progress, so that a restarted app can return to it. */
     val trip: Pair<String, String?>?
         get() = cache.getString("trip/list", null)?.let { it to cache.getString("trip/store", null) }
 
     val unsyncedCount: Int
-        get() = pending.size
+        get() = pending.size + pendingAdds.size
 
     /** Unticked items by department, followed by the ticked ones. */
     val sections: List<List<Row>>
@@ -90,15 +102,38 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         stores = fetched.sortedWith(compareByDescending<Store> { it.isFavorite }.thenByDescending { it.lastVisitedAt })
     }
 
+    fun setFavourite(list: String) {
+        favouriteId = list
+        cache.edit().putString("favourite", list).apply()
+    }
+
+    // MARK: Items
+
+    fun openList(list: String) {
+        listId = list
+        storeId = null
+        items = cached("items/$list", ::parseItems).orEmpty()
+        groups = emptyList()
+        tickedPermanent = cache.getStringSet("ticked/$list", emptySet())!!.toSet()
+        cache.edit().remove("etag/$list").apply()
+    }
+
+    fun addItem(list: String, text: String) {
+        pendingAdds = pendingAdds + (list to text)
+        savePendingAdds()
+        launchSafely {
+            flush()
+            refresh()
+        }
+    }
+
     // MARK: Shopping
 
     fun startShopping(list: String, store: String?) {
-        listId = list
+        openList(list)
         storeId = store
-        items = cached("items/$list", ::parseItems).orEmpty()
         groups = if (store == null) emptyList() else cached("sorted/$list/$store", ::parseSorted).orEmpty()
-        tickedPermanent = cache.getStringSet("ticked/$list", emptySet())!!.toSet()
-        cache.edit().remove("etag/$list").putString("trip/list", list).putString("trip/store", store).apply()
+        cache.edit().putString("trip/list", list).putString("trip/store", store).apply()
     }
 
     fun leaveShopping() {
@@ -144,6 +179,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         val response = api.get("/items?listId=$list", cache.getString("etag/$list", null))
         val body = response.body ?: return
+        // Another list may have been opened while the request was in flight.
+        if (list != listId) return
         items = parseItems(body)
         cache.edit().putString("items/$list", body).apply()
 
@@ -166,6 +203,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun flushLocked() {
+        flushAdds()
         for ((itemId, isChecked) in pending) {
             if (System.currentTimeMillis() < blockedUntil) return
             try {
@@ -180,6 +218,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (pending[itemId] == isChecked) {
                 pending = pending - itemId
                 savePending()
+            }
+        }
+    }
+
+    /**
+     * Adding twice doubles the amount, so an add is only retried when it surely never reached the server.
+     */
+    private suspend fun flushAdds() {
+        while (pendingAdds.isNotEmpty()) {
+            if (System.currentTimeMillis() < blockedUntil) return
+            val (list, text) = pendingAdds.first()
+            pendingAdds = pendingAdds.drop(1)
+            savePendingAdds()
+            try {
+                api.addItem(list, text)
+                // Confirms what speech recognition heard.
+                Toast.makeText(getApplication(), "Added $text", Toast.LENGTH_SHORT).show()
+            } catch (e: IOException) {
+                val neverSent = e is UnknownHostException || e is ConnectException || e is SignedOutException || (e is ApiException && e.status in listOf(401, 429))
+                if (!neverSent) throw e
+                pendingAdds = listOf(list to text) + pendingAdds
+                savePendingAdds()
+                throw e
             }
         }
     }
@@ -236,6 +297,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun loadPending(): Map<String, Boolean> {
         val json = JSONObject(cache.getString("pending", "{}")!!)
         return json.keys().asSequence().associateWith { json.getBoolean(it) }
+    }
+
+    private fun loadPendingAdds(): List<Pair<String, String>> {
+        val json = JSONArray(cache.getString("pendingAdds", "[]"))
+        return json.objects().map { it.getString("listId") to it.getString("text") }
+    }
+
+    private fun savePendingAdds() {
+        val json = JSONArray()
+        for ((list, text) in pendingAdds) json.put(JSONObject().put("listId", list).put("text", text))
+        cache.edit().putString("pendingAdds", json.toString()).apply()
     }
 
     private fun savePending() {

@@ -40,6 +40,8 @@ dependencies {
     implementation("androidx.wear:wear-phone-interactions:1.0.1")
     implementation("androidx.wear:wear:1.3.0")
     implementation("androidx.wear:wear-ongoing:1.0.0")
+    implementation("androidx.wear:wear-input:1.1.0")
+    implementation("androidx.compose.material:material-icons-core:1.7.5")
     implementation("androidx.core:core:1.13.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }
