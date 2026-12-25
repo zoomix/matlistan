@@ -9,11 +9,11 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "se.kvrgic.matlistan"
+        applicationId = "se.kvrgic.carrot"
         minSdk = 30
         targetSdk = 34
         versionCode = 1
-        versionName = "0.1"
+        versionName = "1.0"
     }
 
     buildTypes {
@@ -53,5 +53,6 @@ dependencies {
     implementation("androidx.wear:wear-input:1.1.0")
     implementation("androidx.compose.material:material-icons-core:1.7.5")
     implementation("androidx.core:core:1.13.1")
+    implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }

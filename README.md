@@ -1,4 +1,4 @@
-# Matlistan for Wear OS
+# Carrot for Matlistan
 
 An unofficial [Matlistan](https://api.alacart.io/docs) (Alacart) shopping list app for Wear OS watches, so that you can shop without taking out your phone. It is not affiliated with or endorsed by Matlistan or Alacart.
 
@@ -35,7 +35,7 @@ The code is Kotlin with Compose for Wear OS, and lives in `app/src/main/java/se/
 
 ## Build and install
 
-1. **Register your own app** on the developer page of the Alacart web app. Choose a *public* app, with the redirect URI `https://wear.googleapis.com/3p_auth/se.kvrgic.matlistan`. If you change the `applicationId` in `app/build.gradle.kts`, use that in the URI instead.
+1. **Register your own app** on the developer page of the Alacart web app. Choose a *public* app, with the redirect URI `https://wear.googleapis.com/3p_auth/se.kvrgic.carrot`. If you change the `applicationId` in `app/build.gradle.kts`, use that in the URI instead.
 2. **Set your client id** as `CLIENT_ID` in `app/src/main/java/se/kvrgic/matlistan/Auth.kt`.
 3. **Build.** Point `ANDROID_HOME` at your SDK (or set `sdk.dir` in `local.properties`) and run:
 

@@ -2,7 +2,10 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M4,12l5,5l11,-11" />
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <group android:translateX="-19" android:translateY="-19">
+    <path android:fillColor="#FFFFFF" android:pathData="M50,40C56,38 63,39 66,43C70,47 70,53 66,57C57,68 42,80 30,86C27,88 23,84 25,81C31,69 40,52 50,40Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M62,42C60,34 62,26 68,22C73,29 71,37 66,43ZM66,44C70,36 78,32 86,34C84,42 76,47 68,47Z" />
+    </group>
 </vector>

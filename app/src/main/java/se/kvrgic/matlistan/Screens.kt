@@ -47,8 +47,9 @@ private const val SETTLE_AFTER_MS = 4_000L
 @Composable
 fun SignInScreen(model: MainViewModel) {
     ActionScreen(stringResource(R.string.sign_in), onAction = { model.signIn() }) {
-        Text("🥕", fontSize = 48.sp)
+        Text("🥕", fontSize = 40.sp)
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+        Caption(stringResource(R.string.for_matlistan))
         Caption(model.message ?: stringResource(R.string.sign_in_on_phone))
     }
 }
