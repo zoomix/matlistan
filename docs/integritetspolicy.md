@@ -1,10 +1,10 @@
-# Integritetspolicy för Carrot for Matlistan
+# Integritetspolicy för Morot för Matlistan
 
-[English below](#privacy-policy-for-carrot-for-matlistan)
+[English below](#privacy-policy-for-carrot-for-alacart)
 
 *Senast uppdaterad 25 december 2026*
 
-Carrot är en inofficiell app för Wear OS till Matlistan (Alacart). Utvecklaren samlar inte in några uppgifter: appen har ingen analys, ingen reklam och inga egna servrar.
+Morot är en inofficiell app för Wear OS till Matlistan (Alacart). Utvecklaren samlar inte in några uppgifter: appen har ingen analys, ingen reklam och inga egna servrar.
 
 ## Vilka uppgifter appen hanterar
 
@@ -27,11 +27,11 @@ Frågor om den här policyn: https://github.com/zoomix/matlistan/issues
 
 ---
 
-# Privacy policy for Carrot for Matlistan
+# Privacy policy for Carrot for Alacart
 
 *Last updated 25 December 2026*
 
-Carrot is an unofficial Wear OS app for Matlistan (Alacart). Its developer collects no data: there are no analytics, ads or servers of our own.
+Carrot is an unofficial Wear OS app for Alacart (Matlistan). Its developer collects no data: there are no analytics, ads or servers of our own.
 
 ## What the app handles
 

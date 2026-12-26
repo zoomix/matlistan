@@ -2,7 +2,7 @@
 
 ## Titel
 
-Carrot for Matlistan
+Morot för Matlistan
 
 ## Kort beskrivning
 
@@ -10,9 +10,9 @@ Inköpslistan från Matlistan på handleden. Inofficiell app för Wear OS.
 
 ## Fullständig beskrivning
 
-Låt mobilen ligga kvar i fickan. Carrot lägger dina inköpslistor från Matlistan på klockan, så att du kan bocka av med ett tryck medan händerna är upptagna med kundvagnen.
+Inofficiell app som fungerar med Matlistan. Den kommer inte från Matlistan, och de har varken godkänt eller rekommenderat den.
 
-Det här är en inofficiell app, utan koppling till Matlistan eller Alacart och inte godkänd av dem.
+Låt mobilen ligga kvar i fickan. Morot lägger dina inköpslistor från Matlistan på klockan, så att du kan bocka av med ett tryck medan händerna är upptagna med kundvagnen.
 
 • Lägg till varor i din favoritlista med röst
 • Sorterar varor i rätt ordning beroende på tidigare besök

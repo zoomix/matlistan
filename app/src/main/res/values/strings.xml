@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Carrot</string>
-    <string name="for_matlistan">for Matlistan</string>
+    <string name="app_name">Carrot</string>
+    <string name="for_matlistan">for Alacart</string>
     <string name="sign_in">Sign in</string>
     <string name="sign_in_on_phone">Sign in on your phone</string>
     <string name="continue_on_phone">Continue on your phone</string>

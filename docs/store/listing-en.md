@@ -2,22 +2,22 @@
 
 ## Title
 
-Carrot for Matlistan
+Carrot for Alacart
 
 ## Short description
 
-Your Matlistan shopping list on your wrist. Unofficial app for Wear OS.
+Your Alacart shopping list on your wrist. Unofficial app for Wear OS.
 
 ## Full description
 
-Leave your phone in your pocket. Carrot puts your Matlistan shopping lists on your watch, so you can tick things off with one tap while your hands are busy with the cart.
+An unofficial app that works with Alacart (Matlistan). It is not made by them, and they have neither approved nor recommended it.
 
-This is an unofficial app, not affiliated with or endorsed by Matlistan or Alacart.
+Leave your phone in your pocket. Carrot puts your Alacart (Matlistan) shopping lists on your watch, so you can tick things off with one tap while your hands are busy with the cart.
 
-• Adds item to your favourite list using voice input
+• Adds items to your favourite list using voice input
 • Sorts the list in the right order for the right location
 • Syncs data between apps
-• Ticking off items works even off-line and syncs 
+• Ticking off items works even off-line, and syncs when you're back online
 
 ALSO
 • See how much is left on each list

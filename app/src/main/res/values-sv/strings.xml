@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">Morot</string>
     <string name="for_matlistan">för Matlistan</string>
     <string name="sign_in">Logga in</string>
     <string name="sign_in_on_phone">Logga in på telefonen</string>

@@ -1,6 +1,8 @@
-# Carrot for Matlistan
+# Carrot for Alacart
 
-An unofficial [Matlistan](https://api.alacart.io/docs) (Alacart) shopping list app for Wear OS watches, so that you can shop without taking out your phone. It is not affiliated with or endorsed by Matlistan or Alacart.
+*På svenska: Morot för Matlistan.*
+
+An unofficial [Alacart](https://api.alacart.io/docs) (Matlistan) shopping list app for Wear OS watches, so that you can shop without taking out your phone. It is not affiliated with or endorsed by Matlistan or Alacart.
 
 ![Lists, a list, editing an item, picking a store, shopping and the finished screen](docs/screens.png)
 
