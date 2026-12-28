@@ -81,6 +81,7 @@ fun ListsScreen(model: MainViewModel, onOpen: (String) -> Unit, onSignOut: () ->
         } else {
             item { Pill(stringResource(R.string.sign_out), icon = "👤", onClick = onSignOut) }
         }
+        item { Caption("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") }
     }
 }
 

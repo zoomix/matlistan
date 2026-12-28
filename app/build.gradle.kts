@@ -12,8 +12,8 @@ android {
         applicationId = "se.kvrgic.carrot"
         minSdk = 30
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.0"
+        versionCode = 4
+        versionName = "0.9.0"
     }
 
     signingConfigs {
@@ -41,6 +41,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {

@@ -60,6 +60,14 @@ The code is Kotlin with Compose for Wear OS, and lives in `app/src/main/java/se/
 
 If signing in with Google hangs on the phone, sign in to the Alacart web app in the phone's default browser first, and then try again from the watch.
 
+## Versions
+
+The version is shown at the bottom of the lists screen, for example 0.9.0 (4).
+
+- **Name** (`versionName`) is `major.minor.patch`: patch for fixes, minor for new features, major for big changes. It stays below 1.0.0 while the app is young.
+- **Code** (`versionCode`, in brackets) goes up by one for every build uploaded to Google Play.
+- Every upload is tagged in git, such as `v0.9.0`.
+
 ## License
 
 [GPL-3.0](LICENSE)
