@@ -48,4 +48,11 @@
     <string name="list_name">List name</string>
     <string name="delete_list">Delete list</string>
     <string name="tap_again">Tap again to delete</string>
+    <string name="please_wait">Wait a moment</string>
+    <string name="could_not_add">Could not add %1$s</string>
+    <string name="list_full_for">The list is full, %1$s is waiting</string>
+    <string name="not_sure_added">Not sure %1$s was added</string>
+    <string name="list_full">List is full. Tap to retry</string>
+    <string name="maybe_added">Maybe not added. Tap to add</string>
+    <string name="discard">Discard</string>
 </resources>

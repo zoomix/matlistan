@@ -21,8 +21,8 @@ An unofficial [Alacart](https://api.alacart.io/docs) (Matlistan) shopping list a
 The watch talks directly to the [Alacart API](https://api.alacart.io/docs), so there is no phone companion app. The phone is only needed to sign in, using OAuth with PKCE, and the watch then keeps its own tokens.
 
 - **Syncing:** while shopping, the app fetches changes every 30 seconds. The API has no push.
-- **Offline:** ticks and added items are queued until the server has them. Unsynced ticks are grey in the progress ring. Editing and deleting need a connection.
-- **Ticked items:** they stay in place until you have paused for a few seconds, and then move to the bottom. The server removes non-permanent ones 180 minutes after ticking.
+- **Offline:** ticks and added items are queued until the server has them. Unsynced ticks are grey in the progress ring. If it is unclear whether an added item arrived, the app asks before sending it again. Editing and deleting need a connection.
+- **Ticked items:** they stay in place until you have paused for a few seconds, and then move to the bottom. After 180 minutes the server removes bought ones, and unticks permanent ones.
 - **Store sorting:** ticks made through the API carry no store or position, so shopping with the watch does not teach the store sorting anything.
 
 The code is Kotlin with Compose for Wear OS, and lives in `app/src/main/java/se/kvrgic/matlistan`.

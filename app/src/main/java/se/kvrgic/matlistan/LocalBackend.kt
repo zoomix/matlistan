@@ -3,8 +3,7 @@ package se.kvrgic.matlistan
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
-
-private const val CHECKED_ITEMS_LIVE_MS = 180 * 60_000L
+import java.time.Instant
 
 /** Lists kept on the watch, for use without an account. Answers in the same JSON as the API, so the rest of the app cannot tell the difference. */
 class LocalBackend(context: Context) : Backend {
@@ -38,7 +37,7 @@ class LocalBackend(context: Context) : Backend {
     }
 
     override suspend fun setChecked(itemId: String, isChecked: Boolean) = change(itemId) {
-        it.put("isChecked", isChecked).put("checkedAt", System.currentTimeMillis())
+        it.put("isChecked", isChecked).put("checkedAt", if (isChecked) Instant.now().toString() else JSONObject.NULL)
     }
 
     override suspend fun setText(itemId: String, text: String) = change(itemId) { it.put("text", text) }
@@ -51,11 +50,11 @@ class LocalBackend(context: Context) : Backend {
     override suspend fun addItem(listId: String, text: String) {
         val existing = items.find { it.getString("listId") == listId && it.getString("text").equals(text, ignoreCase = true) }
         if (existing != null) {
-            existing.put("isChecked", false)
+            existing.put("isChecked", false).put("checkedAt", JSONObject.NULL)
             save()
             return
         }
-        val item = JSONObject().put("id", newId()).put("listId", listId).put("text", text).put("isChecked", false).put("isPermanent", false)
+        val item = JSONObject().put("id", newId()).put("listId", listId).put("text", text).put("isChecked", false).put("checkedAt", JSONObject.NULL).put("isPermanent", false)
         // Newest first, as the API has it.
         keepItems(listOf(item) + items)
     }
@@ -80,8 +79,8 @@ class LocalBackend(context: Context) : Backend {
     }
 
     private fun dropOldTicks() {
-        val oldest = System.currentTimeMillis() - CHECKED_ITEMS_LIVE_MS
-        val kept = items.filter { !it.getBoolean("isChecked") || it.optLong("checkedAt") > oldest }
+        val oldest = System.currentTimeMillis() - TICK_LIFETIME_MS
+        val kept = items.filter { !it.getBoolean("isChecked") || (parseCheckedAt(it) ?: 0L) > oldest }
         if (kept.size != items.size) keepItems(kept)
     }
 

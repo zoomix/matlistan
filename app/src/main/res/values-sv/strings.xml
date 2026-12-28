@@ -48,4 +48,11 @@
     <string name="list_name">Listans namn</string>
     <string name="delete_list">Ta bort listan</string>
     <string name="tap_again">Tryck igen för att ta bort</string>
+    <string name="please_wait">Vänta lite</string>
+    <string name="could_not_add">Kunde inte lägga till %1$s</string>
+    <string name="list_full_for">Listan är full, %1$s väntar</string>
+    <string name="not_sure_added">Osäkert om %1$s lades till</string>
+    <string name="list_full">Listan är full. Försök igen</string>
+    <string name="maybe_added">Kanske inte tillagd. Lägg till</string>
+    <string name="discard">Släng</string>
 </resources>

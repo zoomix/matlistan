@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.foundation.lazy.ScalingLazyListState
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -67,6 +68,7 @@ fun ListsScreen(model: MainViewModel, onOpen: (String) -> Unit) {
     val addToFavourite: (@Composable () -> Unit)? = favourite?.let { { AddButton(isVoiceIcon = true, onText = { text -> model.addItem(it.id, text) }) } }
     val newList = rememberTextInput(stringResource(R.string.list_name)) { model.createList(it) }
     ListScreen(stringResource(R.string.lists), model.message, aboveTitle = addToFavourite) {
+        stuckAdds(model, model.stuckAdds)
         items(model.lists, key = { it.id }) { list ->
             val count = model.counts[list.id] ?: 0
             val secondary = if (count == 0) stringResource(R.string.empty) else pluralStringResource(R.plurals.items, count, count)
@@ -95,6 +97,7 @@ fun ItemsScreen(model: MainViewModel, listId: String, onShop: () -> Unit, onEdit
                 RoundButton(rememberVectorPainter(Icons.Default.ShoppingCart), stringResource(R.string.go_shopping), isMain = true, onClick = onShop)
             }
         }
+        stuckAdds(model, model.stuckAdds.filter { it.listId == listId })
         items(model.rows, key = { it.item.id }) { row -> ItemPill(row, onClick = { onEdit(row.item.id) }) }
         if (model.isGuest) {
             item {
@@ -107,6 +110,21 @@ fun ItemsScreen(model: MainViewModel, listId: String, onShop: () -> Unit, onEdit
                         isConfirmingDelete = true
                     }
                 })
+            }
+        }
+    }
+}
+
+/** Lets the user decide about adds that cannot be sent again without asking. */
+private fun ScalingLazyListScope.stuckAdds(model: MainViewModel, adds: List<PendingAdd>) {
+    for (add in adds) {
+        item(key = add.id) {
+            val reason = if (add.state == AddState.FULL) R.string.list_full else R.string.maybe_added
+            Pill(add.text, stringResource(reason), icon = "❓", onClick = { model.retryAdd(add) })
+        }
+        item(key = "discard ${add.id}") {
+            TextButton(onClick = { model.discardAdd(add) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.discard), style = MaterialTheme.typography.labelSmall)
             }
         }
     }

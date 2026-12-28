@@ -16,12 +16,24 @@ import okhttp3.OkHttpClient
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
-import java.net.ConnectException
-import java.net.UnknownHostException
+import java.time.Instant
+import java.util.UUID
 
 private const val TAG = "Matlistan"
 
 data class Row(val item: Item, val isChecked: Boolean, val isSynced: Boolean)
+
+/** A tick that the server does not have yet. [at] is when it was made. */
+data class Tick(val isChecked: Boolean, val at: Long, val isPermanent: Boolean) {
+    /** Sending this late would tick the item for the next shopping trip instead. */
+    val isExpired: Boolean
+        get() = isChecked && isPermanent && System.currentTimeMillis() - at > TICK_LIFETIME_MS
+}
+
+enum class AddState { QUEUED, SENDING, UNCERTAIN, FULL }
+
+/** An item that the server has not confirmed yet. */
+data class PendingAdd(val id: String, val listId: String, val text: String, val state: AddState)
 
 /**
  * Server responses are cached as received, and ticks wait in [pending] until the server has them,
@@ -44,7 +56,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val cache: SharedPreferences
         get() = getApplication<Application>().getSharedPreferences(if (isGuest) "guest-cache" else "cache", Context.MODE_PRIVATE)
     private val syncLock = Mutex()
-    private var blockedUntil = 0L
 
     var isSignedIn by mutableStateOf(auth.isSignedIn)
         private set
@@ -67,8 +78,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var items by mutableStateOf(emptyList<Item>())
     private var groups by mutableStateOf(emptyList<List<String>>())
     private var pending by mutableStateOf(loadPending())
-    // Permanent items always report isChecked = false, so their ticks only exist on the watch.
-    private var tickedPermanent by mutableStateOf(emptySet<String>())
     private var pendingAdds by mutableStateOf(loadPendingAdds())
 
     /** The list that quick add goes to. The account's default list until the user picks one. */
@@ -88,7 +97,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** The open list's items as last fetched, with unsynced ticks applied. */
     val rows: List<Row>
-        get() = items.map { Row(it, pending[it.id] ?: (it.isChecked || it.id in tickedPermanent), it.id !in pending) }
+        get() = items.map { item ->
+            val tick = pending[item.id]?.takeIf { !it.isExpired }
+            // The cache may be older than the tick's lifetime, when there has been no signal since.
+            val hasExpired = item.isPermanent && item.checkedAt != null && System.currentTimeMillis() - item.checkedAt > TICK_LIFETIME_MS
+            Row(item, tick?.isChecked ?: (item.isChecked && !hasExpired), item.id !in pending)
+        }
+
+    /** Adds that need the user: the list was full, or it is unknown whether the server got them. */
+    val stuckAdds: List<PendingAdd>
+        get() = pendingAdds.filter { it.state == AddState.UNCERTAIN || it.state == AddState.FULL }
 
     /** Unticked items by department, followed by the ticked ones. Held items keep their old place. */
     val sections: List<List<Row>>
@@ -174,17 +192,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         storeId = null
         items = cached("items/$list", ::parseItems).orEmpty()
         groups = emptyList()
-        tickedPermanent = cache.getStringSet("ticked/$list", emptySet())!!.toSet()
         cache.edit().remove("etag/$list").apply()
     }
 
     fun addItem(list: String, text: String) {
-        pendingAdds = pendingAdds + (list to text)
+        pendingAdds = pendingAdds + PendingAdd(UUID.randomUUID().toString(), list, text, AddState.QUEUED)
         savePendingAdds()
-        launchSafely {
-            flush()
-            refresh()
-        }
+        sync()
+    }
+
+    fun retryAdd(add: PendingAdd) {
+        setAddState(add, AddState.QUEUED)
+        sync()
+    }
+
+    fun discardAdd(add: PendingAdd) {
+        pendingAdds = pendingAdds.filter { it.id != add.id }
+        savePendingAdds()
     }
 
     fun rename(itemId: String, text: String, onSaved: () -> Unit) = launchSafely {
@@ -230,22 +254,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val tripMinutes: Long
         get() = (System.currentTimeMillis() - cache.getLong("trip/started", System.currentTimeMillis())) / 60_000
 
-    fun finishShopping() {
-        tickedPermanent = emptySet()
-        cache.edit().remove("ticked/$listId").apply()
-        sync()
-    }
+    fun finishShopping() = sync()
 
     fun toggle(row: Row) {
         val isChecked = !row.isChecked
         if (row.item.id !in held) held = held + (row.item.id to row.isChecked)
         toggleCount++
-        pending = pending + (row.item.id to isChecked)
+        pending = pending + (row.item.id to Tick(isChecked, System.currentTimeMillis(), row.item.isPermanent))
         savePending()
-        if (row.item.isPermanent) {
-            tickedPermanent = if (isChecked) tickedPermanent + row.item.id else tickedPermanent - row.item.id
-            cache.edit().putStringSet("ticked/$listId", tickedPermanent).apply()
-        }
         launchSafely { flush() }
     }
 
@@ -270,7 +286,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun refreshLocked() {
         val list = listId ?: return
         val store = storeId
-        if (System.currentTimeMillis() < blockedUntil) return
 
         val response = backend.get("/items?listId=$list", cache.getString("etag/$list", null))
         val body = response.body ?: return
@@ -298,56 +313,91 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun flushLocked() {
-        flushAdds()
-        for ((itemId, isChecked) in pending) {
-            if (System.currentTimeMillis() < blockedUntil) return
-            try {
-                val updated = backend.setChecked(itemId, isChecked)
-                items = items.map { if (it.id == itemId) updated else it }
-                cacheChecked(itemId, updated.isChecked)
-            } catch (e: ApiException) {
-                if (e.status != 404) throw e
-                Log.i(TAG, "Item $itemId is gone, dropping its tick")
+        // Ticks first, so that an add that keeps failing does not hold them back.
+        for ((itemId, tick) in pending) {
+            if (!tick.isExpired) {
+                try {
+                    val updated = backend.setChecked(itemId, tick.isChecked)
+                    items = items.map { if (it.id == itemId) updated else it }
+                    cacheChecked(updated)
+                } catch (e: ApiException) {
+                    if (e.status != 404) throw e
+                    Log.i(TAG, "Item $itemId is gone, dropping its tick")
+                }
             }
             // The user may have toggled the item again while the request was in flight.
-            if (pending[itemId] == isChecked) {
+            if (pending[itemId] == tick) {
                 pending = pending - itemId
                 savePending()
             }
         }
+        flushAdds()
     }
 
     /**
-     * Adding twice doubles the amount, so an add is only retried when it surely never reached the server.
+     * Adding twice doubles the amount, so an add leaves the queue only when the server has answered,
+     * and is not sent again on its own if the server may already have it.
      */
     private suspend fun flushAdds() {
-        while (pendingAdds.isNotEmpty()) {
-            if (System.currentTimeMillis() < blockedUntil) return
-            val (list, text) = pendingAdds.first()
-            pendingAdds = pendingAdds.drop(1)
-            savePendingAdds()
+        for (add in pendingAdds.filter { it.state == AddState.QUEUED || it.state == AddState.FULL }) {
+            setAddState(add, AddState.SENDING)
             try {
-                backend.addItem(list, text)
+                backend.addItem(add.listId, add.text)
+                discardAdd(add)
                 // Confirms what speech recognition heard.
-                Toast.makeText(getApplication(), this.text(R.string.added, text), Toast.LENGTH_SHORT).show()
+                toast(R.string.added, add.text)
+            } catch (e: NotSentException) {
+                setAddState(add, add.state)
+                throw e
+            } catch (e: SignedOutException) {
+                setAddState(add, add.state)
+                throw e
+            } catch (e: ApiException) {
+                when {
+                    e.status in listOf(401, 403, 429) -> {
+                        setAddState(add, add.state)
+                        throw e
+                    }
+                    e.code == "limit_reached" -> {
+                        setAddState(add, AddState.FULL)
+                        if (add.state != AddState.FULL) toast(R.string.list_full_for, add.text)
+                    }
+                    e.status >= 500 -> {
+                        markUncertain(add)
+                        throw e
+                    }
+                    else -> {
+                        discardAdd(add)
+                        toast(R.string.could_not_add, add.text)
+                    }
+                }
             } catch (e: IOException) {
-                val neverSent = e is UnknownHostException || e is ConnectException || e is SignedOutException || (e is ApiException && e.status in listOf(401, 429))
-                if (!neverSent) throw e
-                pendingAdds = listOf(list to text) + pendingAdds
-                savePendingAdds()
+                markUncertain(add)
                 throw e
             }
         }
     }
 
+    private fun markUncertain(add: PendingAdd) {
+        setAddState(add, AddState.UNCERTAIN)
+        toast(R.string.not_sure_added, add.text)
+    }
+
+    private fun setAddState(add: PendingAdd, state: AddState) {
+        pendingAdds = pendingAdds.map { if (it.id == add.id) it.copy(state = state) else it }
+        savePendingAdds()
+    }
+
     // MARK: Helpers
 
     /** Keeps the cached items up to date, so that a restart without signal shows synced ticks. */
-    private fun cacheChecked(itemId: String, isChecked: Boolean) {
+    private fun cacheChecked(updated: Item) {
         val body = cache.getString("items/$listId", null) ?: return
         val json = JSONObject(body)
         for (item in json.getJSONArray("items").objects()) {
-            if (item.getString("id") == itemId) item.put("isChecked", isChecked)
+            if (item.getString("id") != updated.id) continue
+            item.put("isChecked", updated.isChecked)
+            item.put("checkedAt", updated.checkedAt?.let { Instant.ofEpochMilli(it).toString() } ?: JSONObject.NULL)
         }
         cache.edit().putString("items/$listId", json.toString()).apply()
     }
@@ -362,10 +412,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 message = null
             } catch (e: ApiException) {
                 Log.w(TAG, "Request failed", e)
-                blockedUntil = System.currentTimeMillis() + e.retryAfterSeconds * 1000
                 message = when (e.code) {
                     "premium_required" -> text(R.string.premium_required)
                     "insufficient_scope" -> text(R.string.changes_not_allowed)
+                    "rate_limited" -> text(R.string.please_wait)
                     else -> text(R.string.error, e.code)
                 }
                 if (e.code == "insufficient_scope") signOut()
@@ -377,6 +427,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun text(id: Int, vararg arguments: Any) = getApplication<Application>().getString(id, *arguments)
+
+    private fun toast(id: Int, argument: String) {
+        Toast.makeText(getApplication(), text(id, argument), Toast.LENGTH_LONG).show()
+    }
 
     private fun signOut() {
         auth.signOut()
@@ -391,23 +445,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun <T> cached(key: String, parse: (String) -> T): T? = cache.getString(key, null)?.let(parse)
 
-    private fun loadPending(): Map<String, Boolean> {
+    private fun loadPending(): Map<String, Tick> {
         val json = JSONObject(cache.getString("pending", "{}")!!)
-        return json.keys().asSequence().associateWith { json.getBoolean(it) }
+        return json.keys().asSequence().associateWith { id ->
+            val tick = json.optJSONObject(id)
+            // Version 2 queued only whether the item was ticked.
+            if (tick == null) Tick(json.getBoolean(id), System.currentTimeMillis(), false) else Tick(tick.getBoolean("isChecked"), tick.getLong("at"), tick.getBoolean("isPermanent"))
+        }
     }
 
-    private fun loadPendingAdds(): List<Pair<String, String>> {
+    private fun savePending() {
+        val json = JSONObject()
+        for ((id, tick) in pending) json.put(id, JSONObject().put("isChecked", tick.isChecked).put("at", tick.at).put("isPermanent", tick.isPermanent))
+        cache.edit().putString("pending", json.toString()).apply()
+    }
+
+    private fun loadPendingAdds(): List<PendingAdd> {
         val json = JSONArray(cache.getString("pendingAdds", "[]"))
-        return json.objects().map { it.getString("listId") to it.getString("text") }
+        return json.objects().map {
+            val state = AddState.valueOf(it.optString("state", AddState.QUEUED.name))
+            // Still marked as being sent means that the app closed before the answer came.
+            val restored = if (state == AddState.SENDING) AddState.UNCERTAIN else state
+            PendingAdd(it.optString("id").ifEmpty { UUID.randomUUID().toString() }, it.getString("listId"), it.getString("text"), restored)
+        }
     }
 
     private fun savePendingAdds() {
         val json = JSONArray()
-        for ((list, text) in pendingAdds) json.put(JSONObject().put("listId", list).put("text", text))
+        for (add in pendingAdds) json.put(JSONObject().put("id", add.id).put("listId", add.listId).put("text", add.text).put("state", add.state.name))
         cache.edit().putString("pendingAdds", json.toString()).apply()
-    }
-
-    private fun savePending() {
-        cache.edit().putString("pending", JSONObject(pending).toString()).apply()
     }
 }
