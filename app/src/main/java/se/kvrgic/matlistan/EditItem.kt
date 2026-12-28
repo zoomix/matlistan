@@ -35,13 +35,13 @@ import androidx.wear.input.RemoteInputIntentHelper
 
 private const val INPUT_KEY = "text"
 
-private val AMOUNT = Regex("""^(\d+(?:[.,/]\d+)?(?:\s*(?:st|kg|hg|g|l|dl|cl|ml|förp|pkt|paket|burkar|burk|påsar|påse|flaskor|flaska|x)(?![\p{L}]))?)\s*(.*)$""", RegexOption.IGNORE_CASE)
+private val AMOUNT = Regex("""^(\d+(?:[.,/]\d+)?(?:\s*(?:st|kg|hg|g|l|dl|cl|ml|förp|pkt|paket|burkar|burk|påsar|påse|flaskor|flaska|liter|x)(?![\p{L}\d]))?)\s+(.+)$""", RegexOption.IGNORE_CASE)
 
 /** Splits an item text such as "2 l mjölk" into amount and name. The API only knows the whole text. */
 fun splitItemText(text: String): Pair<String, String> {
     val match = AMOUNT.find(text.trim()) ?: return "" to text.trim()
     val (amount, name) = match.destructured
-    return if (name.isEmpty()) "" to text.trim() else amount to name
+    return amount to name
 }
 
 /** Opens the watch's text input, which offers both voice and keyboard. */
@@ -73,7 +73,10 @@ fun EditItem(model: MainViewModel, itemId: String, onSaved: () -> Unit, onDelete
     val count = number.toIntOrNull() ?: 1
 
     val state = rememberScalingLazyListState()
-    val save = { model.rename(itemId, "$amount $name".trim(), onSaved) }
+    // The buttons only count whole numbers, so they would mangle a fraction.
+    val isFraction = unit.startsWith("/")
+    // Putting the parts together again could change the text, so an untouched item is not saved.
+    val save = { if (amount == original.first && name == original.second) onSaved() else model.rename(itemId, "$amount $name".trim(), onSaved) }
     ScreenScaffold(scrollState = state, edgeButton = { EdgeButton(onClick = { save() }) { Text(stringResource(R.string.save)) } }) { padding ->
         ScalingLazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = padding) {
             item { ListHeader { Text(stringResource(R.string.edit), color = MaterialTheme.colorScheme.primary) } }
@@ -81,9 +84,9 @@ fun EditItem(model: MainViewModel, itemId: String, onSaved: () -> Unit, onDelete
             item { Pill(name.replaceFirstChar { it.uppercase() }, stringResource(R.string.tap_to_rename), onClick = editName) }
             item {
                 Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, CircleShape).padding(4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Stepper("−", onClick = { amount = if (count > 1) "${count - 1}$unit" else "" })
-                    TextButton(onClick = editAmount) { Text(amount.ifEmpty { "–" }, style = MaterialTheme.typography.titleLarge, maxLines = 1) }
-                    Stepper("+", onClick = { amount = if (number.isEmpty()) "2$unit" else "${count + 1}$unit" })
+                    if (!isFraction) Stepper("−", onClick = { if (count > 1) amount = "${count - 1}$unit" })
+                    TextButton(onClick = editAmount, modifier = Modifier.weight(1f)) { Text(amount.ifEmpty { "–" }, style = MaterialTheme.typography.titleLarge, maxLines = 1) }
+                    if (!isFraction) Stepper("+", onClick = { amount = if (number.isEmpty()) "2$unit" else "${count + 1}$unit" })
                 }
             }
             item { TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth(), colors = TextButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.delete)) } }
