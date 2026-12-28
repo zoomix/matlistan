@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -60,7 +61,7 @@ fun SignInScreen(model: MainViewModel) {
 }
 
 @Composable
-fun ListsScreen(model: MainViewModel, onOpen: (String) -> Unit) {
+fun ListsScreen(model: MainViewModel, onOpen: (String) -> Unit, onSignOut: () -> Unit) {
     LaunchedEffect(Unit) {
         model.loadLists()
     }
@@ -77,6 +78,8 @@ fun ListsScreen(model: MainViewModel, onOpen: (String) -> Unit) {
         if (model.isGuest) {
             item { Pill(stringResource(R.string.new_list), icon = "➕", onClick = newList) }
             item { Pill(stringResource(R.string.sign_in), icon = "👤", onClick = { model.leaveGuest() }) }
+        } else {
+            item { Pill(stringResource(R.string.sign_out), icon = "👤", onClick = onSignOut) }
         }
     }
 }
@@ -127,6 +130,18 @@ private fun ScalingLazyListScope.stuckAdds(model: MainViewModel, adds: List<Pend
                 Text(stringResource(R.string.discard), style = MaterialTheme.typography.labelSmall)
             }
         }
+    }
+}
+
+@Composable
+fun SignOutScreen(model: MainViewModel, onDone: () -> Unit) {
+    var unsent by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(Unit) { unsent = model.unsentChanges() }
+    ActionScreen(stringResource(R.string.sign_out), onAction = { model.logOut(onDone) }, isDanger = true) {
+        Text(stringResource(R.string.sign_out_question), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+        val count = unsent
+        if (count != null && count > 0) Caption(pluralStringResource(R.plurals.unsent_lost, count, count))
+        else Caption(stringResource(R.string.swipe_to_keep_signed_in))
     }
 }
 

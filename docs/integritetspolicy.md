@@ -2,7 +2,7 @@
 
 [English below](#privacy-policy-for-carrot-for-alacart)
 
-*Senast uppdaterad 25 december 2026*
+*Senast uppdaterad 28 december 2026*
 
 Morot är en inofficiell app för Wear OS till Matlistan (Alacart). Utvecklaren samlar inte in några uppgifter: appen har ingen analys, ingen reklam och inga egna servrar.
 
@@ -19,7 +19,7 @@ Appen säljer eller delar inga uppgifter. Det enda som skickas från appen går 
 
 ## Lagring och radering
 
-Uppgifterna finns kvar på klockan tills du avinstallerar appen eller rensar dess data. Då raderas allt som appen har sparat. Du kan också koppla bort appen på din profilsida i Alacarts webbapp. Dina listor och ditt konto hos Alacart påverkas inte av att appen tas bort. Vill du radera dem gör du det hos Alacart.
+Uppgifterna finns kvar på klockan tills du loggar ut, avinstallerar appen eller rensar dess data. När du loggar ut raderas inloggningen och det som appen har hämtat från ditt konto. Listor som du har skapat utan konto ligger kvar. Avinstallerar du appen eller rensar dess data raderas allt som appen har sparat. Du kan också koppla bort appen på din profilsida i Alacarts webbapp. Dina listor och ditt konto hos Alacart påverkas inte av att appen tas bort. Vill du radera dem gör du det hos Alacart.
 
 ## Kontakt
 
@@ -29,7 +29,7 @@ Frågor om den här policyn: https://github.com/zoomix/matlistan/issues
 
 # Privacy policy for Carrot for Alacart
 
-*Last updated 25 December 2026*
+*Last updated 28 December 2026*
 
 Carrot is an unofficial Wear OS app for Alacart (Matlistan). Its developer collects no data: there are no analytics, ads or servers of our own.
 
@@ -46,7 +46,7 @@ The app does not sell or share any data. What it sends goes only to Alacart, ove
 
 ## Storage and deletion
 
-The data stays on the watch until you uninstall the app or clear its data, which removes everything the app has stored. You can also disconnect the app on your profile page in the Alacart web app. Removing the app does not affect your lists or your account at Alacart. To delete those, contact Alacart.
+The data stays on the watch until you sign out, uninstall the app or clear its data. Signing out removes the sign-in and what the app has fetched from your account. Lists created without an account are kept. Uninstalling the app or clearing its data removes everything the app has stored. You can also disconnect the app on your profile page in the Alacart web app. Removing the app does not affect your lists or your account at Alacart. To delete those, contact Alacart.
 
 ## Contact
 

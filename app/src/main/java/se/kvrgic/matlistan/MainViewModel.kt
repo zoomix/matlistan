@@ -128,9 +128,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun signIn() = launchSafely {
         message = text(R.string.continue_on_phone)
         auth.signIn()
+        // Before anything queued is sent, in case another account signed in.
+        settings.edit().putBoolean("checkAccount", true).apply()
         isSignedIn = true
         message = null
         loadLists()
+    }
+
+    /** Tries to send what is queued, and returns how much would be lost by signing out now. */
+    suspend fun unsentChanges(): Int {
+        try {
+            flush()
+        } catch (e: IOException) {
+            Log.w(TAG, "Could not send the queue", e)
+        }
+        return pending.size + pendingAdds.size
+    }
+
+    fun logOut(onDone: () -> Unit) = launchSafely {
+        auth.revoke()
+        clearAccountData()
+        isSignedIn = false
+        onDone()
+    }
+
+    private fun clearAccountData() {
+        cache.edit().clear().apply()
+        hideOngoing(getApplication())
+        reload()
+    }
+
+    private suspend fun checkAccount() {
+        val known = cache.getString("accountId", null)
+        if (isGuest || (known != null && !settings.getBoolean("checkAccount", false))) return
+        val id = api.accountId()
+        if (known != null && known != id) clearAccountData()
+        cache.edit().putString("accountId", id).apply()
+        settings.edit().remove("checkAccount").apply()
     }
 
     fun useWithoutAccount() {
@@ -145,6 +179,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         settings.edit().putBoolean("guest", toGuest).apply()
         isGuest = toGuest
         message = null
+        reload()
+    }
+
+    /** Reads what is shown from the cache again. */
+    private fun reload() {
         lists = cached("lists", ::parseLists).orEmpty()
         stores = cached("stores", ::parseStores).orEmpty()
         counts = cached("counts", ::parseCounts).orEmpty()
@@ -313,6 +352,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun flushLocked() {
+        checkAccount()
         // Ticks first, so that an add that keeps failing does not hold them back.
         for ((itemId, tick) in pending) {
             if (!tick.isExpired) {

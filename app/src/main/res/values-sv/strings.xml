@@ -55,4 +55,11 @@
     <string name="list_full">Listan är full. Försök igen</string>
     <string name="maybe_added">Kanske inte tillagd. Lägg till</string>
     <string name="discard">Släng</string>
+    <string name="sign_out">Logga ut</string>
+    <string name="sign_out_question">Logga ut?</string>
+    <string name="swipe_to_keep_signed_in">Svep höger för att stanna</string>
+    <plurals name="unsent_lost">
+        <item quantity="one">%1$d osparad ändring försvinner</item>
+        <item quantity="other">%1$d osparade ändringar försvinner</item>
+    </plurals>
 </resources>

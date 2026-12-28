@@ -87,6 +87,8 @@ class Api(private val auth: Auth, private val http: OkHttpClient) : Backend {
     // The server says how long to wait, and every call respects that.
     private var blockedUntil = 0L
 
+    suspend fun accountId() = JSONObject(get("/me").body!!).getString("id")
+
     override suspend fun get(path: String, etag: String?): Response {
         val builder = Request.Builder().url("$API$path")
         if (etag != null) builder.header("If-None-Match", etag)

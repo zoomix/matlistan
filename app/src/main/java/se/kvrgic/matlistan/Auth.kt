@@ -2,6 +2,7 @@ package se.kvrgic.matlistan
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.wear.phone.interactions.authentication.CodeChallenge
 import androidx.wear.phone.interactions.authentication.CodeVerifier
 import androidx.wear.phone.interactions.authentication.OAuthRequest
@@ -117,7 +118,22 @@ class Auth(private val context: Context, private val http: OkHttpClient) {
         }
     }
 
+    /** Forgets the tokens on the watch. The next sign in starts over. */
     fun signOut() {
         prefs.edit().clear().apply()
+    }
+
+    /** Signs out and also tells the server, so that the refresh token stops working. */
+    suspend fun revoke() = withContext(Dispatchers.IO) {
+        val refreshToken = prefs.getString("refresh_token", null)
+        signOut()
+        if (refreshToken == null) return@withContext
+        val form = FormBody.Builder().add("token", refreshToken).add("token_type_hint", "refresh_token").add("client_id", CLIENT_ID).build()
+        try {
+            http.newCall(Request.Builder().url("$AUTH_HOST/connect/revoke").post(form).build()).execute().close()
+        } catch (e: IOException) {
+            // The tokens are gone from the watch either way.
+            Log.w("Matlistan", "Could not revoke the token", e)
+        }
     }
 }

@@ -56,7 +56,10 @@ private fun App(model: MainViewModel = viewModel()) {
     val interrupted = remember { model.trip }
     SwipeDismissableNavHost(navController = navigation, startDestination = "lists") {
         composable("lists") {
-            ListsScreen(model, onOpen = { navigation.navigate("list/$it") })
+            ListsScreen(model, onOpen = { navigation.navigate("list/$it") }, onSignOut = { navigation.navigate("signout") })
+        }
+        composable("signout") {
+            SignOutScreen(model, onDone = { navigation.popBackStack("lists", inclusive = false) })
         }
         composable("list/{listId}") { entry ->
             val listId = entry.arguments!!.getString("listId")!!

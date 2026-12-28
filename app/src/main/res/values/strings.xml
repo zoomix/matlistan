@@ -55,4 +55,11 @@
     <string name="list_full">List is full. Tap to retry</string>
     <string name="maybe_added">Maybe not added. Tap to add</string>
     <string name="discard">Discard</string>
+    <string name="sign_out">Sign out</string>
+    <string name="sign_out_question">Sign out?</string>
+    <string name="swipe_to_keep_signed_in">Swipe right to stay</string>
+    <plurals name="unsent_lost">
+        <item quantity="one">%1$d unsent change will be lost</item>
+        <item quantity="other">%1$d unsent changes will be lost</item>
+    </plurals>
 </resources>
