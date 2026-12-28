@@ -16,6 +16,7 @@ import androidx.wear.ambient.AmbientLifecycleObserver
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
+import androidx.wear.compose.navigation.currentBackStackEntryAsState
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 
 private const val NO_STORE = "none"
@@ -78,6 +79,13 @@ private fun App(model: MainViewModel = viewModel()) {
             val storeId = entry.arguments!!.getString("storeId")!!.takeIf { it != NO_STORE }
             ShoppingScreen(model, listId, storeId, onDone = { navigation.popBackStack("lists", inclusive = false) })
         }
+    }
+
+    // The trip ends once the user has left it. A screen that is merely drawn behind, during a swipe, does not count.
+    val current by navigation.currentBackStackEntryAsState()
+    val route = current?.destination?.route
+    LaunchedEffect(route) {
+        if (route != null && !route.startsWith("shop/")) model.leaveShopping()
     }
 
     LaunchedEffect(Unit) {

@@ -61,7 +61,6 @@ fun SignInScreen(model: MainViewModel) {
 @Composable
 fun ListsScreen(model: MainViewModel, onOpen: (String) -> Unit) {
     LaunchedEffect(Unit) {
-        model.leaveShopping()
         model.loadLists()
     }
     val favourite = model.favourite
@@ -83,7 +82,6 @@ fun ListsScreen(model: MainViewModel, onOpen: (String) -> Unit) {
 @Composable
 fun ItemsScreen(model: MainViewModel, listId: String, onShop: () -> Unit, onEdit: (String) -> Unit, onDeleted: () -> Unit) {
     LaunchedEffect(Unit) {
-        model.leaveShopping()
         model.openList(listId)
         model.sync()
     }
@@ -127,7 +125,6 @@ fun ConfirmDeleteScreen(model: MainViewModel, itemId: String, onDeleted: () -> U
 @Composable
 fun StoreScreen(model: MainViewModel, onStore: (String?) -> Unit) {
     LaunchedEffect(Unit) {
-        model.leaveShopping()
         model.loadStores()
     }
     ListScreen(stringResource(R.string.where_to), model.message) {
